@@ -1,6 +1,6 @@
 # Product: Southern Ontario Snow Conditions Map
 
-*Working name TBD. Last updated: October 29, 2026.*
+*Working name TBD. Last updated: December 21, 2026.*
 
 ## The problem
 
@@ -59,6 +59,6 @@ Each layer is independent and can ship separately.
 
 ## What success looks like
 
-- **By end of November 2026:** a deployed, public site showing all target resorts on a map, with live weather and working scrapers, ready to collect data the day hills open. Good enough to put on a resume with a live link.
+- **By January 11, 2027:** a deployed, public site showing all target resorts on a map, with live weather and working scrapers, ready to collect data the day hills open. Good enough to put on a resume with a live link.
 - **During the season:** snow reports collected several times a day for the whole season, and a ranking that friends actually use.
 - **Long term:** a busyness estimate nobody else provides, and enough history to predict conditions.

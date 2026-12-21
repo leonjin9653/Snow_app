@@ -1,6 +1,6 @@
 # Architecture
 
-*Draft, October 29, 2026. The tech stack and schema below are proposals until confirmed in `DECISIONS.md`. The schema should be revised once the data audit is complete.*
+*Last updated December 21, 2026. The tech stack is confirmed (D1–D3 in `DECISIONS.md`). The real schema lives in `backend/db/schema.sql`. If this page and that file disagree, the file wins.*
 
 ## The big picture
 
@@ -66,7 +66,7 @@ A failed scrape writes **no** snow report. It never overwrites good data with ga
 ### Weather
 
 - Open-Meteo, queried by each resort's latitude and longitude. Free, no API key.
-- Store current conditions and recent snowfall. Forecasts can be fetched live or stored. **Open decision.**
+- Decided in D6: an hourly job stores the last 3 hours of observations, and a job every 6 hours stores a 72-hour forecast snapshot.
 
 ### Schedules
 
@@ -97,6 +97,8 @@ snow_reports                -- one row per successful scrape
 weather_observations
   id, resort_id, fetched_at, valid_at,
   temperature_c, precipitation_mm, snowfall_cm, wind_kmh, is_forecast
+  -- unique index weather_obs_one_per_hour: one observation per (resort_id, valid_at);
+  -- forecast rows are not limited, so each 6-hour snapshot is kept
 
 scrape_runs                 -- one row per attempt, success or failure
   id, resort_id, source, started_at, finished_at,
@@ -137,7 +139,7 @@ scrape_runs                 -- one row per attempt, success or failure
 
 Check current free-tier terms before committing, because these change often.
 
-## Repo layout (proposal)
+## Repo layout
 
 ```
 /
@@ -145,7 +147,8 @@ Check current free-tier terms before committing, because these change often.
 ├── docs/            PRODUCT.md, ARCHITECTURE.md, ROADMAP.md, DECISIONS.md, data-audit.md
 ├── backend/
 │   ├── app/         FastAPI app, API routes, DB models
-│   ├── collectors/  adapters/ (one file per resort), weather.py, validate.py
+│   ├── collectors/  adapters/ (one file per resort), weather.py, db.py, run_*.py, validate.py (planned)
+│   ├── db/          schema.sql, seed.sql
 │   └── tests/       parser tests using saved sample pages
 ├── frontend/        React + Leaflet app
 └── .github/workflows/  scheduled scrape and weather jobs

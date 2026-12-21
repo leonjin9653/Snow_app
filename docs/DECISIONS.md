@@ -148,6 +148,15 @@ Check each resort's terms before processing its feeds. Never store or publish id
 
 ---
 
+## Planning
+
+### D12. MVP deadline ✅ Moved to Jan 11, 2027 (Dec 21, 2026)
+
+**Decision:** The public MVP target moves from Nov 30, 2026 to January 11, 2027.
+**Why:** The Nov 30 target was missed. Three weeks over winter break leaves room for the remaining phases (validation, two more adapters, the full API, the frontend and deployment) before the new term starts.
+
+---
+
 ## Decided
 
 _(Move entries here as they're decided.)_

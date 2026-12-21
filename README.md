@@ -2,7 +2,7 @@
 
 A free web app that shows ski and snowboard conditions for southern Ontario hills on one interactive map, so you can decide where and when to go without checking a dozen resort websites.
 
-**Status:** in progress. Planning and data audit done; building the data pipeline (target: public MVP by end of November 2026).
+**Status:** in progress. Data pipeline and first API endpoint built (target: public MVP by January 11, 2027).
 
 ## Planned features
 

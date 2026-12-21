@@ -45,4 +45,20 @@ Leon is a first-year University of Waterloo student. He's comfortable with Pytho
 
 ## Commands
 
-_(Fill in as the project is set up: run backend, run frontend, run tests, run a scraper manually.)_
+Run everything from `backend/`. Needs `backend/.env` with `DATABASE_URL=postgresql://...`.
+
+| Task | Command |
+|---|---|
+| Install / sync dependencies | `uv sync` |
+| Check the DB connection | `uv run python test_db.py` |
+| Create tables (**drops existing tables and data**) | Open `db/schema.sql` in your SQL client (pgAdmin/DBeaver) and run it |
+| Load resort seed data | Run `db/seed.sql` the same way |
+| Run the API (auto-reload) | `uv run fastapi dev app/main.py`, then open http://127.0.0.1:8000/docs |
+| Run tests | `uv run pytest` |
+| Scrape snow reports | `uv run python -m collectors.run_scrape` |
+| Fetch weather observations (hourly job) | `uv run python -m collectors.run_weather observations` |
+| Fetch weather forecast (6-hourly job) | `uv run python -m collectors.run_weather forecast` |
+
+Run the collectors with `-m` because they import each other as `collectors.*`. Running them as plain scripts breaks those imports.
+
+Frontend: not set up yet.
