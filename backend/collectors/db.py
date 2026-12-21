@@ -19,14 +19,16 @@ def get_resort_id(conn, slug: str) -> int:
     return row[0]
 
 
-def save_scrape_run(conn, resort_id, source, started_at, finished_at, status, error_message=None) -> int:
+def save_scrape_run(conn, resort_id, source, started_at, finished_at, status,
+                    error_message=None, raw_payload_path=None) -> int:
     row = conn.execute(
         """
-        INSERT INTO scrape_runs (resort_id, source, started_at, finished_at, status, error_message)
-        VALUES (%s, %s, %s, %s, %s, %s)
+        INSERT INTO scrape_runs (resort_id, source, started_at, finished_at, status,
+                                 error_message, raw_payload_path)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
-        (resort_id, source, started_at, finished_at, status, error_message),
+        (resort_id, source, started_at, finished_at, status, error_message, raw_payload_path),
     ).fetchone()
     return row[0]
 

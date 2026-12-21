@@ -1,0 +1,69 @@
+"""Tests for the scrape() flow, with the database and disk replaced by fakes."""
+
+from contextlib import nullcontext
+from types import SimpleNamespace
+
+import pytest
+
+from collectors import run_scrape
+
+
+@pytest.fixture
+def fake_db(monkeypatch):
+    calls = SimpleNamespace(runs=[], reports=[])
+
+    def save_scrape_run(conn, resort_id, source, started_at, finished_at, status,
+                        error_message=None, raw_payload_path=None):
+        calls.runs.append({"status": status, "error": error_message, "raw": raw_payload_path})
+        return 99
+
+    monkeypatch.setattr(run_scrape.db, "connect", lambda: nullcontext(object()))
+    monkeypatch.setattr(run_scrape.db, "get_resort_id", lambda conn, slug: 1)
+    monkeypatch.setattr(run_scrape.db, "save_scrape_run", save_scrape_run)
+    monkeypatch.setattr(run_scrape.db, "save_snow_report",
+                        lambda conn, report, resort_id, run_id: calls.reports.append(report))
+    monkeypatch.setattr(run_scrape.raw_store, "save_raw",
+                        lambda slug, fetched_at, content: f"{slug}/raw.html")
+    return calls
+
+
+def make_adapter(fetch, parse):
+    return SimpleNamespace(SLUG="test", fetch=fetch, parse=parse)
+
+
+def test_success_saves_report_and_raw_path(fake_db):
+    adapter = make_adapter(lambda: "<html>", lambda html, scraped_at: "REPORT")
+    run_scrape.scrape(adapter)
+
+    assert fake_db.runs == [{"status": "success", "error": None, "raw": "test/raw.html"}]
+    assert fake_db.reports == ["REPORT"]
+
+
+def test_parse_failure_keeps_raw_page_and_writes_no_report(fake_db):
+    def bad_parse(html, scraped_at):
+        raise ValueError("layout changed")
+
+    run_scrape.scrape(make_adapter(lambda: "<html>", bad_parse))
+
+    assert fake_db.runs == [{"status": "failed", "error": "layout changed", "raw": "test/raw.html"}]
+    assert fake_db.reports == []
+
+
+def test_fetch_failure_has_no_raw_page(fake_db):
+    def bad_fetch():
+        raise ConnectionError("timeout")
+
+    run_scrape.scrape(make_adapter(bad_fetch, lambda html, scraped_at: "REPORT"))
+
+    assert fake_db.runs == [{"status": "failed", "error": "timeout", "raw": None}]
+
+
+def test_raw_save_error_does_not_stop_scrape(fake_db, monkeypatch):
+    def disk_full(slug, fetched_at, content):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(run_scrape.raw_store, "save_raw", disk_full)
+    run_scrape.scrape(make_adapter(lambda: "<html>", lambda html, scraped_at: "REPORT"))
+
+    assert fake_db.runs == [{"status": "success", "error": None, "raw": None}]
+    assert fake_db.reports == ["REPORT"]
