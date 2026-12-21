@@ -45,7 +45,7 @@ Leon is a first-year University of Waterloo student. He's comfortable with Pytho
 
 ## Commands
 
-Run everything from `backend/`. Needs `backend/.env` with `DATABASE_URL=postgresql://...`.
+Run everything from `backend/`. First-time setup: copy `backend/.env.example` to `backend/.env` and fill in `DATABASE_URL`.
 
 | Task | Command |
 |---|---|
