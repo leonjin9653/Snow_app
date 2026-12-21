@@ -22,8 +22,10 @@ def fake_db(monkeypatch):
     monkeypatch.setattr(run_scrape.db, "save_scrape_run", save_scrape_run)
     monkeypatch.setattr(run_scrape.db, "save_snow_report",
                         lambda conn, report, resort_id, run_id: calls.reports.append(report))
+    monkeypatch.setattr(run_scrape.db, "get_latest_base_depth", lambda conn, resort_id: None)
     monkeypatch.setattr(run_scrape.raw_store, "save_raw",
                         lambda slug, fetched_at, content: f"{slug}/raw.html")
+    monkeypatch.setattr(run_scrape.validate, "validate", lambda report, previous: [])
     return calls
 
 
@@ -56,6 +58,17 @@ def test_fetch_failure_has_no_raw_page(fake_db):
     run_scrape.scrape(make_adapter(bad_fetch, lambda html, scraped_at: "REPORT"))
 
     assert fake_db.runs == [{"status": "failed", "error": "timeout", "raw": None}]
+
+
+def test_suspicious_report_is_logged_but_not_saved(fake_db, monkeypatch):
+    monkeypatch.setattr(run_scrape.validate, "validate",
+                        lambda report, previous: ["runs_open (9) is more than runs_total (5)"])
+    run_scrape.scrape(make_adapter(lambda: "<html>", lambda html, scraped_at: "REPORT"))
+
+    assert fake_db.runs == [{"status": "suspicious",
+                             "error": "runs_open (9) is more than runs_total (5)",
+                             "raw": "test/raw.html"}]
+    assert fake_db.reports == []
 
 
 def test_raw_save_error_does_not_stop_scrape(fake_db, monkeypatch):

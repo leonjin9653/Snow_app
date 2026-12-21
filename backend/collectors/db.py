@@ -50,6 +50,21 @@ def save_snow_report(conn, report: SnowReport, resort_id: int, scrape_run_id: in
         ),
     )
 
+def get_latest_base_depth(conn, resort_id: int) -> int | None:
+    """Base depth from this resort's most recent saved report, or None if there isn't one."""
+    row = conn.execute(
+        """
+        SELECT base_depth_cm
+        FROM snow_reports
+        WHERE resort_id = %s
+        ORDER BY scraped_at DESC
+        LIMIT 1
+        """,
+        (resort_id,),
+    ).fetchone()
+    return row[0] if row else None
+
+
 def get_active_resorts(conn) -> list[tuple]:
     return conn.execute(
         "SELECT id, slug, latitude, longitude FROM resorts WHERE active ORDER BY slug"

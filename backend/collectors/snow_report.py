@@ -12,7 +12,7 @@ class SnowReport(BaseModel):
     """One resort's snow report, as parsed by an adapter.
 
     Units: cm. Timestamps: UTC. Values the resort doesn't report are None, never 0.
-    Sanity checks (negative values, runs_open > runs_total, etc.) live in validate.py.
+    Sanity checks (negative values, runs_open > runs_total, etc.) live in collectors/validate.py.
     """
 
     resort_slug: str

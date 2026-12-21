@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from collectors import db, raw_store
+from collectors import db, raw_store, validate
 from collectors.adapters import moonstone
 
 
@@ -19,6 +19,14 @@ def scrape(adapter) -> None:
             db.save_scrape_run(conn, resort_id, "snow_report", started_at,
                                datetime.now(timezone.utc), "failed", str(e), raw_path)
             print(f"{adapter.SLUG}: FAILED - {e}")
+            return
+
+        problems = validate.validate(report, db.get_latest_base_depth(conn, resort_id))
+        if problems:
+            message = "; ".join(problems)
+            db.save_scrape_run(conn, resort_id, "snow_report", started_at,
+                               datetime.now(timezone.utc), "suspicious", message, raw_path)
+            print(f"{adapter.SLUG}: SUSPICIOUS - {message}")
             return
 
         run_id = db.save_scrape_run(conn, resort_id, "snow_report", started_at,

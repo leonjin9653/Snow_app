@@ -147,7 +147,7 @@ Check current free-tier terms before committing, because these change often.
 ├── docs/            PRODUCT.md, ARCHITECTURE.md, ROADMAP.md, DECISIONS.md, data-audit.md
 ├── backend/
 │   ├── app/         FastAPI app, API routes, DB models
-│   ├── collectors/  adapters/ (one file per resort), weather.py, db.py, run_*.py, validate.py (planned)
+│   ├── collectors/  adapters/ (one file per resort), weather.py, db.py, run_*.py, raw_store.py, validate.py
 │   ├── db/          schema.sql, seed.sql
 │   └── tests/       parser tests using saved sample pages
 ├── frontend/        React + Leaflet app
