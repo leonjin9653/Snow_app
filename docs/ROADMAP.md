@@ -21,44 +21,52 @@
 
 **Minimum:** repo exists, audit done for the 3 resorts you'll scrape first.
 
-## Phase 1: Data pipeline (finish Dec 22 – Dec 28)
+## Who does what
 
-- [x] Set up Postgres (local first, hosted later). Write the schema in SQL by hand.
-- [x] Define the common `SnowReport` format
-- [ ] Write scraper adapters for **3 resorts**, tested against saved pages (1 of 3: Moonstone. Save fresh in-season fixtures for the next two.)
-- [ ] Validation (`collectors/validate.py`, sets `suspicious` status)
-- [x] `scrape_runs` logging
-- [x] Weather fetcher writing to the database
+**Leon** writes the API SQL queries, any schema changes and the ranking. He also saves in-season fixture pages, checks seed data, creates accounts and secrets, and writes the resume bullet. **Claude** builds `validate.py`, raw payload saving, adapters, workflows, the FastAPI glue, the React frontend, tests and the README draft, one reviewable change at a time. **Leon decides** D4, D7, D13 (hosted DB), D14 (app hosting), which extra adapters to add, and the validation thresholds.
 
-**Minimum:** 1 adapter + weather writing to the database. ✅
+**Cut order if behind:** stretch adapters → mobile polish → geolocation distance. Never cut scheduled collection.
 
-## Phase 2: Backend API (finish Dec 29 – Jan 1)
+## Week 1: Collection running in production (Dec 22 – Dec 28)
 
-- [x] FastAPI app with `GET /resorts`
-- [ ] `GET /resorts/{slug}`
-- [ ] Queries that join each resort with its latest report and weather
+Hills are open, so scheduled collection moves up from the last phase to this week.
 
-**Minimum:** `GET /resorts` returns real data from the database. ✅ (resort info only, no joins yet)
+- [x] Postgres schema written by hand; `SnowReport` format; `scrape_runs` logging; weather fetcher writing to the DB
+- [ ] Cleanups: `.env.example`, stale `readme` line in `backend/pyproject.toml`
+- [ ] Save raw payloads and set `scrape_runs.raw_payload_path`
+- [ ] Validation (`collectors/validate.py`, marks runs `suspicious` and skips the insert)
+- [ ] Save in-season fixtures for Moonstone, Horseshoe and Snow Valley; Moonstone open-day test
+- [ ] Horseshoe and Snow Valley adapters (3 of 3; 1 done: Moonstone); `run_scrape.py` loops over adapters with a delay
+- [ ] Seed rows for Horseshoe and Snow Valley
+- [ ] D13: hosted DB (Neon vs Supabase)
+- [ ] Hosted DB set up; GitHub Actions cron: scrape 3×/day, weather hourly, forecast every 6 h
 
-## Phase 3: Frontend map (Jan 2 – Jan 7)
+**Exit:** 3 resorts scraping on a schedule into the hosted DB; tests green.
 
-- [ ] React + Leaflet map of southern Ontario with resort markers
-- [ ] Sidebar with resort details, "last updated" times and "closed" states
+## Week 2: API and frontend start (Dec 29 – Jan 4)
+
+- [x] FastAPI app with `GET /resorts` (resort info only)
+- [ ] Leon: SQL for the latest report, latest observation and current forecast per resort, plus the detail query
+- [ ] `GET /resorts` returns joined data; `GET /resorts/{slug}`; 404 for unknown slugs; CORS
+- [ ] D4 (main screen user) and D7 (distance)
+- [ ] Vite + React + Leaflet scaffold, with markers from `/resorts`
+- [ ] Stretch: Glen Eden and Dagmar adapters
+
+**Exit:** both endpoints return real joined data; the map shows markers locally.
+
+## Week 3: Finish, deploy, ship (Jan 5 – Jan 11)
+
+- [ ] Sidebar with conditions, weather, "last updated" and closed / no-report states
 - [ ] Distance from the user (browser geolocation)
 - [ ] Mobile-friendly layout
-
-**Minimum:** map with clickable markers showing real data.
-
-## Phase 4: Deploy and automate (Jan 8 – Jan 11)
-
-- [ ] Deploy the database, backend and frontend
-- [ ] GitHub Actions cron jobs for scraping and weather
-- [ ] Failure alerts
-- [ ] Remaining scraper adapters (as many of the 12 as time allows)
+- [ ] D14: app hosting (backend: Render or Railway; frontend: Vercel, Netlify or GitHub Pages)
+- [ ] Deploy backend and frontend
+- [ ] Failure alert: daily workflow that fails if any run in the last 24 h was `failed` or `suspicious`
 - [ ] README with screenshots, architecture diagram and live link
 - [ ] Resume bullet
+- [ ] Stretch: Blue Mountain (D10 rules), Lakeridge, Brimacombe
 
-**Minimum:** public URL, scheduled jobs running, README done. **This is the January deliverable.**
+**Exit:** public URL live, scheduled jobs running, README done. **This is the January deliverable.**
 
 ---
 
