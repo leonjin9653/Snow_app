@@ -1,0 +1,31 @@
+name: Scrape snow reports
+
+on:
+  schedule:
+    # Times are UTC. 12:00, 17:00, 21:00 UTC = 7 AM, noon, 4 PM in Toronto (EST)
+    - cron: "0 12,17,21 * * *"
+  workflow_dispatch: {}  # adds a "Run workflow" button in the Actions tab
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run python -m collectors.run_scrape
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # The runner's disk is wiped after each run, so keep the raw pages as a
+      # downloadable artifact for 30 days (stopgap until D13 picks real storage)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: raw-payloads-${{ github.run_id }}
+          path: backend/raw_payloads/
+          retention-days: 30
+          if-no-files-found: ignore

@@ -1,0 +1,39 @@
+name: Fetch weather
+
+on:
+  schedule:
+    - cron: "15 * * * *"    # every hour at :15  -> observations (last 3 hours)
+    - cron: "45 */6 * * *"  # every 6 hours at :45 -> 72-hour forecast snapshot (D6)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "observations or forecast"
+        required: true
+        default: observations
+        type: choice
+        options: [observations, forecast]
+
+jobs:
+  weather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: Pick mode
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "45 */6 * * *" ]; then
+            echo "mode=forecast" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=observations" >> "$GITHUB_OUTPUT"
+          fi
+      - run: uv run python -m collectors.run_weather ${{ steps.mode.outputs.mode }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
