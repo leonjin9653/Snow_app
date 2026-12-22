@@ -32,14 +32,14 @@
 Hills are open, so scheduled collection moves up from the last phase to this week.
 
 - [x] Postgres schema written by hand; `SnowReport` format; `scrape_runs` logging; weather fetcher writing to the DB
-- [ ] Cleanups: `.env.example`, stale `readme` line in `backend/pyproject.toml`
-- [ ] Save raw payloads and set `scrape_runs.raw_payload_path`
-- [ ] Validation (`collectors/validate.py`, marks runs `suspicious` and skips the insert)
-- [ ] Save in-season fixtures for Moonstone, Horseshoe and Snow Valley; Moonstone open-day test
-- [ ] Horseshoe and Snow Valley adapters (3 of 3; 1 done: Moonstone); `run_scrape.py` loops over adapters with a delay
-- [ ] Seed rows for Horseshoe and Snow Valley
+- [x] Cleanups: `.env.example`, stale `readme` line in `backend/pyproject.toml`
+- [x] Save raw payloads and set `scrape_runs.raw_payload_path`
+- [x] Validation (`collectors/validate.py`, marks runs `suspicious` and skips the insert)
+- [x] Save December fixtures (resorts still closed; save open-day pages once they open) for Moonstone, Horseshoe and Snow Valley; Moonstone open-day test
+- [x] Horseshoe and Snow Valley adapters (3 of 3); `run_scrape.py` loops over adapters with a delay
+- [x] Seed rows for Horseshoe and Snow Valley (pricing URLs still to add)
 - [ ] D13: hosted DB (Neon vs Supabase)
-- [ ] Hosted DB set up; GitHub Actions cron: scrape 3×/day, weather hourly, forecast every 6 h
+- [ ] Hosted DB set up (workflows written, waiting on D13); GitHub Actions cron: scrape 3×/day, weather hourly, forecast every 6 h
 
 **Exit:** 3 resorts scraping on a schedule into the hosted DB; tests green.
 
