@@ -20,3 +20,4 @@ Thumbs.db
 
 # Raw scrape payloads (stored outside git)
 raw_payloads/
+.neon
