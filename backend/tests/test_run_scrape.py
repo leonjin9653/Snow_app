@@ -71,6 +71,26 @@ def test_suspicious_report_is_logged_but_not_saved(fake_db, monkeypatch):
     assert fake_db.reports == []
 
 
+def test_scrape_all_continues_after_an_error(fake_db, monkeypatch):
+    def get_resort_id(conn, slug):
+        if slug == "missing":
+            raise ValueError("No resort with slug 'missing'")
+        return 1
+
+    monkeypatch.setattr(run_scrape.db, "get_resort_id", get_resort_id)
+    missing = SimpleNamespace(SLUG="missing", fetch=lambda: "", parse=lambda h, scraped_at: "X")
+    good = make_adapter(lambda: "<html>", lambda html, scraped_at: "REPORT")
+
+    run_scrape.scrape_all([missing, good], delay=0)
+
+    assert fake_db.reports == ["REPORT"]
+
+
+def test_every_adapter_has_a_unique_slug():
+    slugs = [a.SLUG for a in run_scrape.ADAPTERS]
+    assert len(slugs) == len(set(slugs))
+
+
 def test_raw_save_error_does_not_stop_scrape(fake_db, monkeypatch):
     def disk_full(slug, fetched_at, content):
         raise OSError("disk full")

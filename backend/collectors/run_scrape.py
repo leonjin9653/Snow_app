@@ -1,7 +1,23 @@
+import sys
+import time
 from datetime import datetime, timezone
 
 from collectors import db, raw_store, validate
-from collectors.adapters import moonstone
+from collectors.adapters import horseshoe, moonstone, snow_valley
+
+ADAPTERS = [moonstone, horseshoe, snow_valley]
+DELAY_BETWEEN_RESORTS_S = 10  # politeness: some resorts ask for a 10 s crawl delay
+
+
+def scrape_all(adapters=ADAPTERS, delay=DELAY_BETWEEN_RESORTS_S) -> None:
+    for i, adapter in enumerate(adapters):
+        if i > 0:
+            time.sleep(delay)
+        try:
+            scrape(adapter)
+        except Exception as e:
+            # e.g. the resort isn't in the database yet; keep going with the others
+            print(f"{adapter.SLUG}: ERROR - {e}")
 
 
 def scrape(adapter) -> None:
@@ -45,4 +61,10 @@ def _save_raw(slug, fetched_at, content):
 
 
 if __name__ == "__main__":
-    scrape(moonstone)
+    # No argument: scrape every resort. With slugs: only those, e.g. `horseshoe`.
+    by_slug = {a.SLUG: a for a in ADAPTERS}
+    wanted = sys.argv[1:]
+    unknown = [s for s in wanted if s not in by_slug]
+    if unknown:
+        sys.exit(f"Unknown slug(s) {unknown}. Use any of: {', '.join(by_slug)}")
+    scrape_all([by_slug[s] for s in wanted] if wanted else ADAPTERS)

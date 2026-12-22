@@ -55,7 +55,8 @@ Run everything from `backend/`. First-time setup: copy `backend/.env.example` to
 | Load resort seed data | Run `db/seed.sql` the same way |
 | Run the API (auto-reload) | `uv run fastapi dev app/main.py`, then open http://127.0.0.1:8000/docs |
 | Run tests | `uv run pytest` |
-| Scrape snow reports | `uv run python -m collectors.run_scrape` |
+| Scrape snow reports (all resorts, 10 s apart) | `uv run python -m collectors.run_scrape` |
+| Scrape only some resorts | `uv run python -m collectors.run_scrape horseshoe snow-valley` |
 | Fetch weather observations (hourly job) | `uv run python -m collectors.run_weather observations` |
 | Fetch weather forecast (6-hourly job) | `uv run python -m collectors.run_weather forecast` |
 
