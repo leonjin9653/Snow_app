@@ -155,6 +155,20 @@ Check each resort's terms before processing its feeds. Never store or publish id
 **Decision:** The public MVP target moves from Nov 30, 2026 to January 11, 2027.
 **Why:** The Nov 30 target was missed. Three weeks over winter break leaves room for the remaining phases (validation, two more adapters, the full API, the frontend and deployment) before the new term starts.
 
+## Hosting
+
+### D13. Hosted database ✅ Neon (Dec 22, 2026)
+
+| Option | For | Against |
+|---|---|---|
+| **Neon** | 1 GB free per project; scales to zero when idle but never pauses; plain Postgres | No file storage |
+| Supabase | Storage buckets (could hold raw pages); one service for more features | 500 MB free; pauses after a week of low activity; many features we don't use |
+
+Estimated growth: ~100–150 MB/year of snow reports and weather. Raw pages (~3 GB/year uncompressed) don't belong in the database either way.
+
+**Decision:** Neon, free plan.
+**Why:** Twice the free storage, no pausing, and it's just Postgres, which is all the app uses. Raw pages stay as 30-day GitHub Actions artifacts for now; long-term storage for them is a separate, later decision.
+
 ---
 
 ## Decided
