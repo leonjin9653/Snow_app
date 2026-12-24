@@ -45,13 +45,13 @@ Also decide: **JavaScript or TypeScript?** TypeScript catches mistakes earlier a
 **Decision:** PostgreSQL from day one.
 **Why:** It's what gets deployed anyway, and it avoids a mid-project migration.
 
-### D4. Who does the main screen serve first? 🟡
+### D4. Who does the main screen serve first? ✅ Day-tripper (Dec 24, 2026)
 
 - **Day-tripper ("where today?")**: current conditions and distance first
 - **Planner ("next weekend")**: forecasts and trends first
 
-**Decision:** _
-**Why:** _
+**Decision:** Day-tripper. Markers and popups lead with open/closed status, runs open, new snow, current weather and distance. The 72 h forecast goes lower, in the resort detail view.
+**Why:** It matches the data we actually collect: current reports and weather. The planner view needs weeks of history for trends, and the forecast only reaches 3 days.
 
 ---
 
@@ -68,7 +68,7 @@ Scraping these is fragile, and they rarely change. **Recommendation:** enter the
 
 Storing forecasts lets you later measure how accurate forecasts were (a good analysis project). Fetching live is simpler.
 
-**Decision:** The decision is to have a hybrid approach. An hourly job stores the last 3 hours. A job every 6 hours stores a 72 hour snap shot. 
+**Decision:** The decision is to have a hybrid approach. An hourly job stores the last 3 hours (raised to 24 hours on Dec 24, see D15). A job every 6 hours stores a 72 hour snap shot. 
 **Why:** The site reads only from the DB so it fits the free tier for Postgres and it keeps forecast history so forcast accuracy can be measured later. The alternative being storing everything hourly would be like 1GB per year with a LOT of that just being duplicates of the same rows.
 ### D11. SnowReport implementation ✅ Pydantic, lax mode (Nov 12, 2026)
 
@@ -85,13 +85,18 @@ Storing forecasts lets you later measure how accurate forecasts were (a good ana
 
 ## Needed by Phase 3
 
-### D7. Distance: straight-line or driving time? 🟡
+### D7. Distance: straight-line or driving time? ✅ Driving time via OpenRouteService (Dec 24, 2026)
 
 Straight-line distance is free and instant. Driving time needs a routing service (free options exist, with rate limits), and roads like Highway 400 vs. back roads make a real difference.
 
-**Recommendation:** straight-line for the MVP, driving time later.
+| Routing option | For | Against |
+|---|---|---|
+| **OpenRouteService** | Free API key; OpenStreetMap data; one matrix call covers user → every resort | No live traffic; daily free limits |
+| Mapbox Matrix | Polished; some traffic data | Card on file; terms limit storing results |
+| Public OSRM demo | No key | Usage policy forbids production use |
 
-**Decision:** _
+**Decision:** Driving time from OpenRouteService's matrix API, built in Week 3. The backend makes the call (the API key stays in an env var and never reaches the browser), one request per visit, with rounded and cached coordinates. If the user denies location or the call fails, show straight-line km computed in the browser instead.
+**Why:** Driving time is what a day-tripper actually decides on (D4), and the roads between the GTA and the hills make straight-line distance misleading. ORS is free with no card, and the straight-line fallback keeps distance working when it's down.
 
 ---
 
@@ -168,6 +173,22 @@ Estimated growth: ~100–150 MB/year of snow reports and weather. Raw pages (~3 
 
 **Decision:** Neon, free plan.
 **Why:** Twice the free storage, no pausing, and it's just Postgres, which is all the app uses. Raw pages stay as 30-day GitHub Actions artifacts for now; long-term storage for them is a separate, later decision.
+
+### D15. Collection reliability ✅ Backfill now, better scheduler with D14 (Dec 24, 2026)
+
+A diagnosis on Dec 24 found three problems:
+- **GitHub cron is best-effort.** Hourly weather ran only 9 times in about 45 hours, and two daily 12:00 scrapes were dropped. Because each run only looked back 3 hours, the gaps were permanent.
+- **Snow Valley returned 403** to one GitHub runner, while the same request worked from a home connection. The site is behind Cloudflare bot protection, so the likely cause is the data-centre IP. The error page wasn't kept, so this wasn't confirmed.
+- **Failures were invisible.** A failed resort still left the workflow run green.
+
+**Decision:**
+- The observations job looks back 24 hours. The insert is an upsert, so re-saving hours is safe.
+- On an HTTP error, keep the error page as the raw payload, plus the `server`, `cf-ray` and `cf-mitigated` headers in `error_message`. Watch the next runs.
+- The scrape and weather scripts exit non-zero when any resort is `failed` or `suspicious`, so the run turns red and GitHub emails the owner.
+- In Week 3, together with D14, move scheduling to an external trigger (e.g. cron-job.org calling `workflow_dispatch`) or the app host's own cron.
+- If Snow Valley keeps returning 403: run its fetch from a non-data-centre IP, or ask Snow Valley to allowlist the scraper. **Never** disguise the scraper as a browser to get past bot protection.
+
+**Why:** The backfill stops the data loss today for a one-line change. Keeping the evidence is needed before choosing a Snow Valley fix. A red run is the cheapest possible alert. A proper scheduler belongs with the hosting decision, not before it.
 
 ---
 

@@ -46,9 +46,10 @@ Hills are open, so scheduled collection moves up from the last phase to this wee
 ## Week 2: API and frontend start (Dec 29 – Jan 4)
 
 - [x] FastAPI app with `GET /resorts` (resort info only)
-- [ ] Leon: SQL for the latest report, latest observation and current forecast per resort, plus the detail query
-- [ ] `GET /resorts` returns joined data; `GET /resorts/{slug}`; 404 for unknown slugs; CORS
-- [ ] D4 (main screen user) and D7 (distance)
+- [x] Collection fixes (D15): 24 h weather backfill, keep the error page on HTTP errors, red workflow runs on any failure
+- [ ] Leon: SQL for the latest report, latest observation and current forecast per resort, plus the detail query (reviewed; final list and forecast versions to send); `snow_reports (resort_id, scraped_at DESC)` index
+- [ ] `GET /resorts` returns joined data (latest report and weather); `GET /resorts/{slug}` adds the forecast; 404 for unknown slugs; CORS
+- [x] D4 (main screen user): day-tripper. D7 (distance): driving time via OpenRouteService, straight-line fallback
 - [ ] Vite + React + Leaflet scaffold, with markers from `/resorts`
 - [ ] Stretch: Glen Eden and Dagmar adapters
 
@@ -57,11 +58,12 @@ Hills are open, so scheduled collection moves up from the last phase to this wee
 ## Week 3: Finish, deploy, ship (Jan 5 – Jan 11)
 
 - [ ] Sidebar with conditions, weather, "last updated" and closed / no-report states
-- [ ] Distance from the user (browser geolocation)
+- [ ] Distance from the user: browser geolocation, then a backend `GET /drive-times` calling the OpenRouteService matrix API (`ORS_API_KEY` in env), with straight-line km as the fallback (D7)
 - [ ] Mobile-friendly layout
-- [ ] D14: app hosting (backend: Render or Railway; frontend: Vercel, Netlify or GitHub Pages)
+- [ ] D14: app hosting (backend: Render or Railway; frontend: Vercel, Netlify or GitHub Pages), including a scheduler more reliable than GitHub cron (an external `workflow_dispatch` trigger or the host's cron, D15)
 - [ ] Deploy backend and frontend
-- [ ] Failure alert: daily workflow that fails if any run in the last 24 h was `failed` or `suspicious`
+- [ ] Snow Valley: if the 403s continue, decide between a non-data-centre IP and asking them to allowlist us (D15)
+- [ ] Failure alert: failed runs already turn red (D15); add a daily check that alerts if a job hasn't run at all in 24 h
 - [ ] README with screenshots, architecture diagram and live link
 - [ ] Resume bullet
 - [ ] Stretch: Blue Mountain (D10 rules), Lakeridge, Brimacombe
