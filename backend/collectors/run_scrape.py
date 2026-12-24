@@ -2,11 +2,15 @@ import sys
 import time
 from datetime import datetime, timezone
 
+import httpx
+
 from collectors import db, raw_store, validate
 from collectors.adapters import horseshoe, moonstone, snow_valley
 
 ADAPTERS = [moonstone, horseshoe, snow_valley]
 DELAY_BETWEEN_RESORTS_S = 10  # politeness: some resorts ask for a 10 s crawl delay
+# Response headers worth keeping when a site refuses a request (cf-* come from Cloudflare)
+EVIDENCE_HEADERS = ("server", "cf-ray", "cf-mitigated")
 
 
 def scrape_all(adapters=ADAPTERS, delay=DELAY_BETWEEN_RESORTS_S) -> None:
@@ -32,9 +36,13 @@ def scrape(adapter) -> None:
             raw_path = _save_raw(adapter.SLUG, started_at, html)
             report = adapter.parse(html, scraped_at=started_at)
         except Exception as e:
+            if isinstance(e, httpx.HTTPStatusError):
+                # Keep the error page as well: it shows *why* the site refused us
+                raw_path = _save_raw(adapter.SLUG, started_at, e.response.text)
+            message = _describe_error(e)
             db.save_scrape_run(conn, resort_id, "snow_report", started_at,
-                               datetime.now(timezone.utc), "failed", str(e), raw_path)
-            print(f"{adapter.SLUG}: FAILED - {e}")
+                               datetime.now(timezone.utc), "failed", message, raw_path)
+            print(f"{adapter.SLUG}: FAILED - {message}")
             return
 
         problems = validate.validate(report, db.get_latest_base_depth(conn, resort_id))
@@ -49,6 +57,19 @@ def scrape(adapter) -> None:
                                     datetime.now(timezone.utc), "success", None, raw_path)
         db.save_snow_report(conn, report, resort_id, run_id)
         print(f"{adapter.SLUG}: saved {report}")
+
+
+def _describe_error(e: Exception) -> str:
+    """For HTTP errors, add the response headers that show who blocked us and why."""
+    if not isinstance(e, httpx.HTTPStatusError):
+        return str(e)
+    response = e.response
+    message = f"HTTP {response.status_code} from {e.request.url}"
+    details = [f"{name}={response.headers[name]}"
+               for name in EVIDENCE_HEADERS if name in response.headers]
+    if details:
+        message += f" ({', '.join(details)})"
+    return message
 
 
 def _save_raw(slug, fetched_at, content):

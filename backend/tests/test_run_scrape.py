@@ -3,6 +3,7 @@
 from contextlib import nullcontext
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from collectors import run_scrape
@@ -58,6 +59,28 @@ def test_fetch_failure_has_no_raw_page(fake_db):
     run_scrape.scrape(make_adapter(bad_fetch, lambda html, scraped_at: "REPORT"))
 
     assert fake_db.runs == [{"status": "failed", "error": "timeout", "raw": None}]
+
+
+def test_http_error_keeps_error_page_and_headers(fake_db, monkeypatch):
+    saved = []
+    monkeypatch.setattr(run_scrape.raw_store, "save_raw",
+                        lambda slug, fetched_at, content: saved.append(content) or "test/403.html")
+
+    def blocked_fetch():
+        request = httpx.Request("GET", "https://example.com/report")
+        response = httpx.Response(403, request=request, text="<html>Access denied</html>",
+                                  headers={"server": "cloudflare", "cf-ray": "abc123-YYZ"})
+        response.raise_for_status()
+
+    run_scrape.scrape(make_adapter(blocked_fetch, lambda html, scraped_at: "REPORT"))
+
+    assert saved == ["<html>Access denied</html>"]
+    assert fake_db.runs == [{
+        "status": "failed",
+        "error": "HTTP 403 from https://example.com/report (server=cloudflare, cf-ray=abc123-YYZ)",
+        "raw": "test/403.html",
+    }]
+    assert fake_db.reports == []
 
 
 def test_suspicious_report_is_logged_but_not_saved(fake_db, monkeypatch):
