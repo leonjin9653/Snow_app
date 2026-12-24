@@ -3,8 +3,10 @@ from datetime import datetime, timezone
 
 from collectors import db, weather
 
+# Observations look back 24 h, not just since the last run: GitHub's cron sometimes
+# drops runs for hours, and re-saving an hour is safe (the insert is an upsert).
 MODES = {
-    "observations": {"source": "weather_observations", "past_hours": 3, "forecast_hours": 1},
+    "observations": {"source": "weather_observations", "past_hours": 24, "forecast_hours": 1},
     "forecast": {"source": "weather_forecast", "past_hours": 1, "forecast_hours": 72},
 }
 
