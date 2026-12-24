@@ -11,8 +11,10 @@ MODES = {
 }
 
 
-def run(mode: str) -> None:
+def run(mode: str) -> list[str]:
+    """Fetch weather for every active resort. Returns the slugs whose fetch failed."""
     settings = MODES[mode]
+    failed = []
 
     with db.connect() as conn:
         for resort_id, slug, latitude, longitude in db.get_active_resorts(conn):
@@ -26,6 +28,7 @@ def run(mode: str) -> None:
                 db.save_scrape_run(conn, resort_id, settings["source"], started_at,
                                    datetime.now(timezone.utc), "failed", str(e))
                 print(f"{slug}: FAILED - {e}")
+                failed.append(slug)
                 continue
 
             db.save_scrape_run(conn, resort_id, settings["source"], started_at,
@@ -40,9 +43,14 @@ def run(mode: str) -> None:
                 db.save_forecasts(conn, future, resort_id, started_at)
                 print(f"{slug}: saved {len(future)} forecast rows")
 
+    return failed
+
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "observations"
     if mode not in MODES:
         sys.exit(f"Unknown mode {mode!r}. Use one of: {', '.join(MODES)}")
-    run(mode)
+    failed = run(mode)
+    if failed:
+        # A non-zero exit marks the GitHub Actions run as failed, which emails the owner
+        sys.exit(f"Weather fetch failed for: {', '.join(failed)}")

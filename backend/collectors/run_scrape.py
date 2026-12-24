@@ -13,18 +13,25 @@ DELAY_BETWEEN_RESORTS_S = 10  # politeness: some resorts ask for a 10 s crawl de
 EVIDENCE_HEADERS = ("server", "cf-ray", "cf-mitigated")
 
 
-def scrape_all(adapters=ADAPTERS, delay=DELAY_BETWEEN_RESORTS_S) -> None:
+def scrape_all(adapters=ADAPTERS, delay=DELAY_BETWEEN_RESORTS_S) -> list[str]:
+    """Scrape every adapter. Returns the slugs that did not end in "success"."""
+    not_ok = []
     for i, adapter in enumerate(adapters):
         if i > 0:
             time.sleep(delay)
         try:
-            scrape(adapter)
+            status = scrape(adapter)
         except Exception as e:
             # e.g. the resort isn't in the database yet; keep going with the others
             print(f"{adapter.SLUG}: ERROR - {e}")
+            status = "error"
+        if status != "success":
+            not_ok.append(adapter.SLUG)
+    return not_ok
 
 
-def scrape(adapter) -> None:
+def scrape(adapter) -> str:
+    """Scrape one resort and log the run. Returns "success", "failed" or "suspicious"."""
     started_at = datetime.now(timezone.utc)
 
     with db.connect() as conn:
@@ -43,7 +50,7 @@ def scrape(adapter) -> None:
             db.save_scrape_run(conn, resort_id, "snow_report", started_at,
                                datetime.now(timezone.utc), "failed", message, raw_path)
             print(f"{adapter.SLUG}: FAILED - {message}")
-            return
+            return "failed"
 
         problems = validate.validate(report, db.get_latest_base_depth(conn, resort_id))
         if problems:
@@ -51,12 +58,13 @@ def scrape(adapter) -> None:
             db.save_scrape_run(conn, resort_id, "snow_report", started_at,
                                datetime.now(timezone.utc), "suspicious", message, raw_path)
             print(f"{adapter.SLUG}: SUSPICIOUS - {message}")
-            return
+            return "suspicious"
 
         run_id = db.save_scrape_run(conn, resort_id, "snow_report", started_at,
                                     datetime.now(timezone.utc), "success", None, raw_path)
         db.save_snow_report(conn, report, resort_id, run_id)
         print(f"{adapter.SLUG}: saved {report}")
+        return "success"
 
 
 def _describe_error(e: Exception) -> str:
@@ -88,4 +96,7 @@ if __name__ == "__main__":
     unknown = [s for s in wanted if s not in by_slug]
     if unknown:
         sys.exit(f"Unknown slug(s) {unknown}. Use any of: {', '.join(by_slug)}")
-    scrape_all([by_slug[s] for s in wanted] if wanted else ADAPTERS)
+    not_ok = scrape_all([by_slug[s] for s in wanted] if wanted else ADAPTERS)
+    if not_ok:
+        # A non-zero exit marks the GitHub Actions run as failed, which emails the owner
+        sys.exit(f"Not every resort succeeded: {', '.join(not_ok)}")

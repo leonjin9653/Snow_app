@@ -104,9 +104,30 @@ def test_scrape_all_continues_after_an_error(fake_db, monkeypatch):
     missing = SimpleNamespace(SLUG="missing", fetch=lambda: "", parse=lambda h, scraped_at: "X")
     good = make_adapter(lambda: "<html>", lambda html, scraped_at: "REPORT")
 
-    run_scrape.scrape_all([missing, good], delay=0)
+    not_ok = run_scrape.scrape_all([missing, good], delay=0)
 
     assert fake_db.reports == ["REPORT"]
+    assert not_ok == ["missing"]
+
+
+def test_scrape_returns_its_status(fake_db, monkeypatch):
+    good = make_adapter(lambda: "<html>", lambda html, scraped_at: "REPORT")
+    assert run_scrape.scrape(good) == "success"
+
+    def bad_fetch():
+        raise ConnectionError("timeout")
+    assert run_scrape.scrape(make_adapter(bad_fetch, lambda h, scraped_at: "X")) == "failed"
+
+    monkeypatch.setattr(run_scrape.validate, "validate", lambda report, previous: ["odd"])
+    assert run_scrape.scrape(good) == "suspicious"
+
+
+def test_scrape_all_reports_failed_and_suspicious_but_not_success(fake_db, monkeypatch):
+    statuses = {"a": "success", "b": "failed", "c": "suspicious"}
+    monkeypatch.setattr(run_scrape, "scrape", lambda adapter: statuses[adapter.SLUG])
+    adapters = [SimpleNamespace(SLUG=slug) for slug in statuses]
+
+    assert run_scrape.scrape_all(adapters, delay=0) == ["b", "c"]
 
 
 def test_every_adapter_has_a_unique_slug():
