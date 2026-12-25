@@ -1,10 +1,48 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pytest
+from bs4 import BeautifulSoup
+
 from collectors.adapters.moonstone import parse
 from collectors.snow_report import ResortStatus
 
 FIXTURE = Path(__file__).parent / "fixtures" / "moonstone.html"
+DEC_21 = FIXTURE.parent / "moonstone_2026-12-21.html"
+
+
+def _without(selector):
+    """The Dec 21 page with every element matching `selector` removed."""
+    soup = BeautifulSoup(DEC_21.read_text(encoding="utf-8"), "html.parser")
+    matches = soup.select(selector)
+    assert matches, f"fixture has no {selector}; the test itself is stale"
+    for element in matches:
+        element.decompose()
+    return str(soup)
+
+
+@pytest.mark.parametrize("selector", [
+    'a[href="#open-slopes"]',
+    'a[href="#open-lifts"]',
+    "div#base",
+    "table.hours",
+    "table.hours tr.active",
+])
+def test_missing_layout_element_raises(selector):
+    with pytest.raises(ValueError, match="layout may have changed"):
+        parse(_without(selector), datetime.now(timezone.utc))
+
+
+def test_count_heading_without_numbers_raises():
+    html = DEC_21.read_text(encoding="utf-8").replace("0/37", "--", 1)
+    with pytest.raises(ValueError, match="open-slopes"):
+        parse(html, datetime.now(timezone.utc))
+
+
+def test_unrelated_page_raises():
+    with pytest.raises(ValueError, match="layout may have changed"):
+        parse("<html><body><h1>We're upgrading our site</h1></body></html>",
+              datetime.now(timezone.utc))
 
 
 def test_parse_closed_page():

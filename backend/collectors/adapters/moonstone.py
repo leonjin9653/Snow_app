@@ -40,29 +40,37 @@ def parse(html: str, scraped_at: datetime) -> SnowReport:
     )
 
 
+# Every element below is on every saved page. If one is missing, the layout changed:
+# raise, so the run is logged as failed instead of saving an empty "success".
+
+def _require(soup, selector, what):
+    element = soup.select_one(selector)
+    if element is None:
+        raise ValueError(f"{what} ({selector}) not found; page layout may have changed")
+    return element
+
+
 def _open_and_total(soup, section_id):
     """Read a heading like '0/37 Open Slopes' and return (0, 37)."""
-    link = soup.find("a", href=f"#{section_id}")
-    if link is None:
-        return None, None
+    link = _require(soup, f'a[href="#{section_id}"]', f"{section_id} heading")
     match = re.search(r"(\d+)\s*/\s*(\d+)", link.get_text())
     if match is None:
-        return None, None
+        raise ValueError(f"no 'open/total' count in {section_id} heading "
+                         f"{link.get_text(' ', strip=True)!r}; page layout may have changed")
     return int(match.group(1)), int(match.group(2))
 
 
 def _base_depth_cm(soup):
-    section = soup.find("div", id="base")
-    if section is None:
-        return None
+    section = _require(soup, "div#base", "base depth box")
+    # The box is there all season, but its number can be blank (no snow yet): None, not 0
     match = re.search(r"\d+", section.get_text())
     return int(match.group()) if match else None
 
 
 def _status(soup, runs_open):
+    today = _require(soup, "table.hours tr.active td", "today's row in the hours table")
     if runs_open:  # at least one run open
         return ResortStatus.OPEN
-    today = soup.select_one("table.hours tr.active td")
-    if today and "closed" in today.get_text().lower():
+    if "closed" in today.get_text().lower():
         return ResortStatus.CLOSED
-    return ResortStatus.UNKNOWN
+    return ResortStatus.UNKNOWN  # e.g. early morning: hours listed, nothing open yet
