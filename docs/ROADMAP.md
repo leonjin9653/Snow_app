@@ -47,8 +47,8 @@ Hills are open, so scheduled collection moves up from the last phase to this wee
 
 - [x] FastAPI app with `GET /resorts` (resort info only)
 - [x] Collection fixes (D15): 24 h weather backfill, keep the error page on HTTP errors, red workflow runs on any failure
-- [ ] Leon: SQL for the latest report, latest observation and current forecast per resort, plus the detail query (reviewed; final list and forecast versions to send); `snow_reports (resort_id, scraped_at DESC)` index
-- [ ] `GET /resorts` returns joined data (latest report and weather); `GET /resorts/{slug}` adds the forecast; 404 for unknown slugs; CORS
+- [x] Leon: SQL for the latest report, latest observation and current forecast per resort, plus the detail query (final fixes by Claude, in `app/queries.py`); `snow_reports (resort_id, scraped_at DESC)` index
+- [x] `GET /resorts` returns joined data (latest report and weather); `GET /resorts/{slug}` adds the forecast; 404 for unknown slugs; CORS
 - [x] D4 (main screen user): day-tripper. D7 (distance): driving time via OpenRouteService, straight-line fallback
 - [ ] Moonstone parser: raise an error when the page layout changes. Today it returns an empty report, which is logged as a success
 - [ ] Save real open-day pages as fixtures once each of the 3 resorts opens, and check the parsers against them

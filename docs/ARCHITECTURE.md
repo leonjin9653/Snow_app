@@ -122,8 +122,8 @@ scrape_runs                 -- one row per attempt, success or failure
 | Endpoint | Returns | Status |
 |---|---|---|
 | `GET /health` | `{"status": "ok"}` | Built |
-| `GET /resorts` | All active resorts, for map markers | Built with resort info only; latest report and weather are next |
-| `GET /resorts/{slug}` | Full detail for the sidebar, including the forecast | Week 2 |
+| `GET /resorts` | All active resorts, each with `latest_report` and `weather` (the newest past hour), or `null` if there's none yet; for map markers | Built |
+| `GET /resorts/{slug}` | Everything above, plus links, hours, notes and `forecast` (the newest forecast run's next 72 h); 404 for an unknown or inactive slug | Built |
 | `GET /drive-times` | Driving time from the user to every resort (D7) | Week 3 |
 | `GET /resorts/{slug}/history` | Time series | After MVP |
 | `GET /rankings?lat=&lon=&weights=` | Personalized ranking | After MVP |
@@ -153,7 +153,7 @@ Check current free-tier terms before committing, because these change often.
 ├── CLAUDE.md
 ├── docs/            PRODUCT.md, ARCHITECTURE.md, ROADMAP.md, DECISIONS.md, data-audit.md
 ├── backend/
-│   ├── app/         main.py (routes), models.py (response models), database.py (connection pool)
+│   ├── app/         main.py (routes, CORS), queries.py (SQL), models.py (response models), database.py (connection pool)
 │   ├── collectors/  adapters/ (one file per resort), weather.py, snow_report.py, db.py, run_*.py, raw_store.py, validate.py, timeutil.py
 │   ├── db/          schema.sql, seed.sql
 │   └── tests/       parser tests using saved pages, plus validation and runner tests
