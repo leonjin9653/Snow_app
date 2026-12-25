@@ -4,6 +4,7 @@ from datetime import datetime
 import httpx
 from bs4 import BeautifulSoup
 
+from collectors.numbers import first_amount
 from collectors.snow_report import SnowReport, ResortStatus
 
 SLUG = "moonstone"
@@ -63,8 +64,7 @@ def _open_and_total(soup, section_id):
 def _base_depth_cm(soup):
     section = _require(soup, "div#base", "base depth box")
     # The box is there all season, but its number can be blank (no snow yet): None, not 0
-    match = re.search(r"\d+", section.get_text())
-    return int(match.group()) if match else None
+    return first_amount(section.get_text())
 
 
 def _status(soup, runs_open):

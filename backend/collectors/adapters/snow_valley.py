@@ -4,6 +4,7 @@ from datetime import datetime
 import httpx
 from bs4 import BeautifulSoup
 
+from collectors.numbers import first_amount
 from collectors.snow_report import ResortStatus, SnowReport
 from collectors.timeutil import toronto_date_to_utc
 
@@ -75,10 +76,7 @@ def _open_and_total(soup, name):
 
 
 def _cm(text):
-    if text is None:
-        return None
-    match = re.search(r"(\d+)\s*cm", text, re.I)
-    return int(match.group(1)) if match else None
+    return first_amount(text, unit="cm")
 
 
 def _reported_at(text):

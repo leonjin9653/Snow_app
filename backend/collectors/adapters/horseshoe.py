@@ -4,6 +4,7 @@ from datetime import datetime
 import httpx
 from bs4 import BeautifulSoup
 
+from collectors.numbers import first_amount
 from collectors.snow_report import ResortStatus, SnowReport
 from collectors.timeutil import toronto_date_to_utc
 
@@ -88,17 +89,12 @@ def _definition(section, label):
 
 
 def _base_depth_cm(alpine):
-    text = _definition(alpine, "Base Depth") or ""
-    match = re.search(r"\d+", text)
-    return int(match.group()) if match else None
+    return first_amount(_definition(alpine, "Base Depth"))
 
 
 def _snowfall_24h_cm(soup):
     data = soup.select_one("div.weather-entry.snowfall .measurement .data")
-    if data is None:
-        return None
-    match = re.search(r"\d+", data.get_text())
-    return int(match.group()) if match else None
+    return first_amount(data.get_text()) if data else None
 
 
 def _reported_at(soup):
