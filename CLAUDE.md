@@ -2,7 +2,7 @@
 
 ## Project
 
-A free public web app (placeholder name "Snow App", to be renamed snowbeltski, see D16) showing ski and snowboard conditions for southern Ontario resorts on an interactive map. Built for day-trippers asking "where should I go today?" Scheduled GitHub Actions jobs scrape resort snow reports and fetch Open-Meteo weather into Postgres (Neon). FastAPI serves the data to a React + Leaflet frontend.
+snowbelt (snowbeltski.com, see D16) is a free public web app showing ski and snowboard conditions for southern Ontario resorts on an interactive map. Built for day-trippers asking "where should I go today?" Scheduled GitHub Actions jobs scrape resort snow reports and fetch Open-Meteo weather into Postgres (Neon). FastAPI serves the data to a React + Leaflet frontend.
 
 **Deadline:** public MVP by January 11, 2027.
 

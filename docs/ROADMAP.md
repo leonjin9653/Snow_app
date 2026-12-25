@@ -54,7 +54,7 @@ Hills are open, so scheduled collection moves up from the last phase to this wee
 - [x] QA pass over the whole codebase, and its fixes (D18): wrong "Opening soon" status, decimal snow amounts, 0/0 on missing tables, per-resort transactions, 48 h depth baseline, count limits, inactive resorts skipped
 - [ ] Save real open-day pages as fixtures once each of the 3 resorts opens, and check the parsers against them
 - [ ] Seed rows for the other 9 resorts, so all 12 show on the map with weather (D17). Claude drafts them; Leon checks the coordinates and runs them on Neon
-- [ ] Rename Snow App to snowbeltski (D16), right before starting the frontend
+- [x] Rename Snow App to snowbelt (D16), right before starting the frontend
 - [ ] Vite + React + Leaflet scaffold, with markers from `/resorts`
 - [ ] Stretch: Glen Eden and Dagmar adapters
 
@@ -66,7 +66,7 @@ Hills are open, so scheduled collection moves up from the last phase to this wee
 - [ ] Distance from the user: browser geolocation, then a backend `GET /drive-times` calling the OpenRouteService matrix API (`ORS_API_KEY` in env), with straight-line km as the fallback (D7)
 - [ ] Mobile-friendly layout
 - [ ] D14: backend is Render. Still to choose: the frontend host (Vercel, Netlify or GitHub Pages) and a scheduler more reliable than GitHub cron (an external `workflow_dispatch` trigger or the host's cron, D15)
-- [ ] Deploy backend and frontend
+- [ ] Deploy backend and frontend at snowbeltski.com; then add the URL to the User-Agents in `collectors/identity.py`
 - [ ] Snow Valley: if the 403s continue, decide between a non-data-centre IP and asking them to allowlist us (D15)
 - [ ] Failure alert: failed runs already turn red (D15). Add a daily check that alerts if a job hasn't run at all in 24 h
 - [ ] README with screenshots, architecture diagram and live link

@@ -1,6 +1,6 @@
-# Product: Southern Ontario Snow Conditions Map
+# Product: snowbelt, a southern Ontario snow conditions map
 
-*Name: snowbeltski (snowbeltski.com), see D16. The code and repo still use the placeholder "Snow App". Last updated: December 24, 2026.*
+*Name: snowbelt, at snowbeltski.com (see D16). Last updated: December 25, 2026.*
 
 ## The problem
 

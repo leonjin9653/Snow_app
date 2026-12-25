@@ -183,6 +183,7 @@ Check each resort's terms before processing its feeds. Never store or publish id
 **Decision:** snowbelt, with the domain snowbeltski.com.
 **Why:** Short, catchy, has "snow" in it, and a matching .com looked available.
 **Timing:** rename the code and repo right before starting the frontend. Until then, keep using "Snow App". The Neon database name can stay `snow_app`, since users never see it and changing it would break `DATABASE_URL`.
+**Done (Dec 25, 2026):** the code, docs and User-Agents say snowbelt. Still `snow_app`, on purpose: the database name, the local folder and (for now) the GitHub repo.
 
 ### D17. MVP resort coverage ✅ All 12 resorts (Dec 24, 2026)
 

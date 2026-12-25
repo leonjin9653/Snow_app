@@ -1,8 +1,8 @@
-# Snow App
+# snowbelt
 
-A free web app that shows ski and snowboard conditions for southern Ontario hills on one interactive map, so you can decide where and when to go without checking a dozen resort websites.
+A free web app that shows ski and snowboard conditions for southern Ontario hills on one interactive map, so you can decide where and when to go without checking a dozen resort websites. Coming to [snowbeltski.com](https://snowbeltski.com).
 
-**Status:** in progress. Snow reports from 3 resorts and weather are collected on a schedule, and the first API endpoint is built. The map is next (target: public MVP by January 11, 2027).
+**Status:** in progress. Snow reports from 3 resorts and weather are collected on a schedule, and the API serves the latest conditions and forecasts. The map is next (target: public MVP by January 11, 2027).
 
 ## Planned features
 
