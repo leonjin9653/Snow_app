@@ -44,6 +44,8 @@ CREATE TABLE snow_reports (
     lifts_total     INTEGER
 );
 
+CREATE INDEX snow_reports_latest ON snow_reports (resort_id, scraped_at DESC);
+
 CREATE TABLE weather_observations (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     resort_id         BIGINT NOT NULL REFERENCES resorts(id),
