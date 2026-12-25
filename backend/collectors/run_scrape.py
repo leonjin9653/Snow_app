@@ -52,7 +52,9 @@ def scrape(adapter) -> str:
             print(f"{adapter.SLUG}: FAILED - {message}")
             return "failed"
 
-        problems = validate.validate(report, db.get_latest_base_depth(conn, resort_id))
+        previous_depth = db.get_latest_base_depth(
+            conn, resort_id, since=started_at - validate.DEPTH_JUMP_WINDOW)
+        problems = validate.validate(report, previous_depth)
         if problems:
             message = "; ".join(problems)
             db.save_scrape_run(conn, resort_id, "snow_report", started_at,

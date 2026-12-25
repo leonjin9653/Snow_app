@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from collectors.snow_report import ResortStatus, SnowReport
 from collectors.validate import validate
 
@@ -67,9 +69,27 @@ def test_no_previous_report_skips_jump_check():
     assert validate(report(base_depth_cm=120), previous_base_depth_cm=None) == []
 
 
-def test_reported_at_in_future():
-    problems = validate(report(reported_at=NOW + timedelta(hours=2)))
-    assert problems == ["reported_at is in the future"]
+def test_tomorrows_date_posted_in_the_evening_is_fine():
+    # Scraped 9 PM Toronto; the page already says tomorrow = midnight, 3 h later
+    assert validate(report(reported_at=NOW + timedelta(hours=3))) == []
+
+
+def test_reported_at_exactly_one_day_ahead_is_fine():
+    assert validate(report(reported_at=NOW + timedelta(days=1))) == []
+
+
+def test_reported_at_more_than_a_day_ahead():
+    problems = validate(report(reported_at=NOW + timedelta(days=1, minutes=1)))
+    assert problems == ["reported_at is more than a day after scraped_at"]
+
+
+@pytest.mark.parametrize("field, limit", [
+    ("runs_total", 200), ("runs_open", 200), ("lifts_total", 100), ("lifts_open", 100),
+])
+def test_impossible_run_and_lift_counts(field, limit):
+    assert validate(report(**{field: limit})) == []
+    assert validate(report(**{field: 3_000_000_000})) == [
+        f"{field} is 3000000000, above the {limit} limit"]
 
 
 def test_several_problems_are_all_reported():

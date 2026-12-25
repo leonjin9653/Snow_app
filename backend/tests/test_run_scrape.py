@@ -1,6 +1,7 @@
 """Tests for the scrape() flow, with the database and disk replaced by fakes."""
 
 from contextlib import nullcontext
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import httpx
@@ -23,7 +24,8 @@ def fake_db(monkeypatch, fake_conn):
     monkeypatch.setattr(run_scrape.db, "save_scrape_run", save_scrape_run)
     monkeypatch.setattr(run_scrape.db, "save_snow_report",
                         lambda conn, report, resort_id, run_id: calls.reports.append(report))
-    monkeypatch.setattr(run_scrape.db, "get_latest_base_depth", lambda conn, resort_id: None)
+    monkeypatch.setattr(run_scrape.db, "get_latest_base_depth",
+                        lambda conn, resort_id, since: None)
     monkeypatch.setattr(run_scrape.raw_store, "save_raw",
                         lambda slug, fetched_at, content: f"{slug}/raw.html")
     monkeypatch.setattr(run_scrape.validate, "validate", lambda report, previous: [])
@@ -142,6 +144,28 @@ def test_scrape_all_reports_failed_and_suspicious_but_not_success(fake_db, monke
     adapters = [SimpleNamespace(SLUG=slug) for slug in statuses]
 
     assert run_scrape.scrape_all(adapters, delay=0) == ["b", "c"]
+
+
+def test_depth_baseline_only_looks_back_48_hours(fake_db, monkeypatch):
+    asked = {}
+
+    def get_latest_base_depth(conn, resort_id, since):
+        asked["since"] = since
+        return None
+
+    monkeypatch.setattr(run_scrape.db, "get_latest_base_depth", get_latest_base_depth)
+    monkeypatch.setattr(run_scrape, "datetime", FrozenDatetime)
+    run_scrape.scrape(make_adapter(lambda: "<html>", lambda html, scraped_at: "REPORT"))
+
+    assert asked["since"] == FrozenDatetime.FIXED - timedelta(hours=48)
+
+
+class FrozenDatetime(datetime):
+    FIXED = datetime(2027, 1, 10, 15, 0, tzinfo=timezone.utc)
+
+    @classmethod
+    def now(cls, tz=None):
+        return cls.FIXED
 
 
 def test_every_adapter_has_a_unique_slug():
