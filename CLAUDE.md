@@ -60,7 +60,15 @@ Run from `backend/`. First-time setup: copy `.env.example` to `.env` and fill in
 
 Run collectors with `-m`, or their imports break.
 
-Frontend: not set up yet. Add its commands here when it is.
+Frontend: run from `frontend/`. First-time setup: copy `.env.example` to `.env.local` and fill in `VITE_CARTO_KEY`.
+
+| Task | Command |
+|---|---|
+| Install dependencies | `npm install` |
+| Run the site (needs the API running, with `CORS_ORIGINS` allowing http://localhost:5173) | `npm run dev`, then open http://localhost:5173 |
+| Run tests | `npm test` |
+| Lint | `npm run lint` |
+| Production build | `npm run build` |
 
 ## Before calling a task done
 

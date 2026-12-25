@@ -1,6 +1,6 @@
 # Architecture
 
-*Last updated December 24, 2026. Collection and storage are running; the API has its first endpoint; the frontend isn't started. The real schema lives in `backend/db/schema.sql`. If this page and that file disagree, the file wins.*
+*Last updated December 25, 2026. Collection and storage are running; the API serves resorts with their latest data; frontend slice 1 (map, list, panel) runs locally. The real schema lives in `backend/db/schema.sql`. If this page and that file disagree, the file wins.*
 
 ## The big picture
 
@@ -130,8 +130,9 @@ scrape_runs                 -- one row per attempt, success or failure
 
 ### Frontend
 
-- React (built with Vite), with Leaflet for the map (free, no API key, OpenStreetMap tiles).
-- **Main screen:** designed for the day-tripper (D4). Markers and popups lead with open/closed status, runs open, new snow, current weather and distance. The forecast sits lower, in the detail view.
+- React (built with Vite), with react-leaflet for the map and CARTO Positron tiles (free key in `VITE_CARTO_KEY`, D19). The design system is in D19.
+- **Main screen:** designed for the day-tripper (D4). A list of all 12 resorts beside the map leads with open/closed status, runs open, the temperature and new snow. Selecting a resort, on the map or in the list, opens a detail panel with the forecast lower down. The address carries `?resort=slug`.
+- **Data flow:** `App.jsx` fetches `/resorts` once, and again on return to the tab if the data is more than 15 min old. The panel fetches `/resorts/{slug}`. Formatting, sorting, staleness and forecast summaries are plain functions in `src/lib/`, tested with Vitest.
 - **Distance from the user (D7):** the browser asks for location, and the backend gets driving times from OpenRouteService, so the API key never reaches the browser. If location is denied or the call fails, the frontend shows straight-line km instead.
 - Weather overlays (later): radar or precipitation tile layers from a free provider. Check current terms before choosing one.
 
@@ -157,7 +158,10 @@ Check current free-tier terms before committing, because these change often.
 │   ├── collectors/  adapters/ (one file per resort), weather.py, snow_report.py, db.py, run_*.py, raw_store.py, validate.py, timeutil.py
 │   ├── db/          schema.sql, seed.sql
 │   └── tests/       parser tests using saved pages, plus validation and runner tests
-├── frontend/        React + Leaflet app (empty for now)
+├── frontend/
+│   ├── public/      favicon, loading/ (the snowboarder frames)
+│   └── src/         App.jsx, api.js, components/ (ResortMap, SnowLayer, ResortList, ResortPanel, Loading, Sign),
+│                    lib/ (format, mapLabels, flakes, hooks, plus *.test.js), styles/ (tokens.css, app.css)
 └── .github/workflows/  scheduled scrape and weather jobs, tests on every push
 ```
 
