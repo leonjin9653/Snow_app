@@ -1,0 +1,567 @@
+/* Layout and components. Colours and sizes come from tokens.css. */
+
+/* ---------- Base ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--snowpack);
+  color: var(--lift-hut);
+  font: 400 var(--size-body) / 1.5 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--signpost-blue);
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--signpost-blue);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--slate);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Page frame ---------- */
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100dvh;
+}
+
+.site-header {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--glacier-deep);
+}
+
+/* The wordmark is a sign plate: blue enamel with a white keyline */
+.wordmark {
+  display: inline-block;
+  padding: 5px 14px 7px;
+  border-radius: var(--sign-radius);
+  background: var(--signpost-blue);
+  box-shadow:
+    inset 0 0 0 3px var(--signpost-blue),
+    inset 0 0 0 4.5px var(--white);
+  color: var(--white);
+  font: 700 var(--size-display) / 1 var(--font-sign);
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: var(--list-width) minmax(0, 1fr);
+  grid-template-areas: 'side map';
+  min-height: 0;
+}
+
+.side {
+  grid-area: side;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-4) var(--space-6);
+  background: var(--glacier);
+}
+
+.map-area {
+  grid-area: map;
+  position: relative;
+  min-height: 0;
+}
+
+.map {
+  width: 100%;
+  height: 100%;
+  background: var(--snowpack);
+}
+
+.site-footer {
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--glacier-deep);
+  color: var(--slate);
+  font-size: var(--size-small);
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+/* Phone, for now: map on top, list or panel below. The bottom sheet comes in Week 3. */
+@media (max-width: 760px) {
+  .app {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'map'
+      'side';
+  }
+
+  .map-area {
+    height: 45vh;
+  }
+
+  .side {
+    overflow-y: visible;
+  }
+}
+
+/* ---------- Status signs (list and panel) ---------- */
+.sign {
+  display: inline-block;
+  align-self: center;
+  padding: 4px 8px 5px;
+  border-radius: var(--sign-radius);
+  font: 600 0.9375rem / 1 var(--font-sign);
+  white-space: nowrap;
+}
+
+.sign--open {
+  background: var(--open-green);
+  box-shadow:
+    inset 0 0 0 2px var(--open-green),
+    inset 0 0 0 3px rgb(255 255 255 / 0.85);
+  color: var(--white);
+}
+
+.sign--closed {
+  background: var(--lift-hut);
+  box-shadow:
+    inset 0 0 0 2px var(--lift-hut),
+    inset 0 0 0 3px rgb(255 255 255 / 0.85);
+  color: var(--white);
+}
+
+.sign--unknown,
+.sign--none {
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--lift-hut);
+  color: var(--lift-hut);
+}
+
+/* ---------- Resort list ---------- */
+.resort-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resort-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--glacier-deep);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.resort-row:hover {
+  background: var(--glacier-deep);
+}
+
+.resort-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.resort-row__name {
+  font: 600 var(--size-title) / 1.2 var(--font-sign);
+}
+
+.resort-row__facts {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0 var(--space-4);
+  color: var(--slate);
+  font-size: var(--size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Detail panel ---------- */
+.back-button {
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: var(--signpost-blue);
+  font: 500 var(--size-small) / 1.2 var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.panel h2 {
+  margin: 0;
+  font: 700 var(--size-display) / 1.1 var(--font-sign);
+}
+
+.panel h2:focus {
+  outline: none;
+}
+
+.panel h3 {
+  margin: var(--space-6) 0 var(--space-1);
+  font: 600 var(--size-title) / 1.2 var(--font-sign);
+}
+
+.facts {
+  margin: 0;
+}
+
+.fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--glacier-deep);
+}
+
+.fact dt {
+  color: var(--slate);
+}
+
+.fact dd {
+  margin: 0;
+  font: 600 1.0625rem / 1.3 var(--font-sign);
+  font-variant-numeric: tabular-nums;
+}
+
+.fact dd.is-missing {
+  color: var(--slate);
+  font: 400 var(--size-small) / 1.3 var(--font-body);
+}
+
+/* A report older than 36 h: numbers fade, the source line says why */
+.panel.is-stale .fact dd {
+  opacity: 0.6;
+}
+
+.panel-source .is-stale {
+  color: var(--lift-hut);
+  font-weight: 500;
+}
+
+.no-report {
+  margin: 0;
+}
+
+.forecast {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.forecast th,
+.forecast td {
+  padding: 6px 4px 6px 0;
+  border-bottom: 1px solid var(--glacier-deep);
+  text-align: left;
+}
+
+.forecast thead th {
+  color: var(--slate);
+  font: 500 var(--size-small) / 1.2 var(--font-body);
+}
+
+.forecast tbody th {
+  font: 600 1.0625rem / 1.3 var(--font-sign);
+}
+
+.panel-links {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel-links li {
+  margin: var(--space-1) 0;
+}
+
+.panel-source {
+  margin-top: var(--space-6);
+  padding-top: var(--space-3);
+  border-top: 2px solid var(--glacier-deep);
+  color: var(--slate);
+  font-size: var(--size-small);
+}
+
+.panel-source p {
+  margin: 0 0 6px;
+}
+
+.error-note p {
+  margin: var(--space-2) 0;
+}
+
+.error-note button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--sign-radius);
+  background: var(--signpost-blue);
+  color: var(--white);
+  font: 600 var(--size-body) / 1.2 var(--font-sign);
+  cursor: pointer;
+}
+
+/* ---------- Map signs ---------- */
+/* Leaflet places a 0x0 box on the resort; the dot, post and sign hang off it */
+.map-marker-icon {
+  overflow: visible;
+}
+
+.map-marker-icon:focus {
+  outline: none;
+}
+
+.map-marker {
+  --sign-bg: var(--lift-hut);
+  --sign-fg: var(--white);
+  --sign-edge: inset 0 0 0 2px var(--sign-bg), inset 0 0 0 3px rgb(255 255 255 / 0.85);
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.map-marker--open {
+  --sign-bg: var(--open-green);
+}
+
+.map-marker--unknown,
+.map-marker--none {
+  --sign-bg: var(--white);
+  --sign-fg: var(--lift-hut);
+  --sign-edge: inset 0 0 0 1.5px var(--lift-hut);
+}
+
+.map-marker__dot {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sign-bg);
+  box-shadow:
+    0 0 0 1.5px var(--lift-hut),
+    0 0 0 3px var(--white);
+}
+
+.map-marker__post {
+  position: absolute;
+  background: var(--lift-hut);
+}
+
+.map-marker__sign {
+  position: absolute;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--sign-radius);
+  background: var(--sign-bg);
+  box-shadow: var(--sign-edge);
+  color: var(--sign-fg);
+  font: 600 0.9375rem / 24px var(--font-sign);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.map-marker--right .map-marker__sign { top: -12px; left: 12px; }
+.map-marker--left .map-marker__sign { top: -12px; right: 12px; }
+.map-marker--above .map-marker__sign { bottom: 12px; left: 0; transform: translateX(-50%); }
+.map-marker--below .map-marker__sign { top: 12px; left: 0; transform: translateX(-50%); }
+
+.map-marker--right .map-marker__post { top: -1px; left: 5px; width: 7px; height: 2px; }
+.map-marker--left .map-marker__post { top: -1px; right: 5px; width: 7px; height: 2px; }
+.map-marker--above .map-marker__post { bottom: 5px; left: -1px; width: 2px; height: 7px; }
+.map-marker--below .map-marker__post { top: 5px; left: -1px; width: 2px; height: 7px; }
+
+.map-marker.is-selected .map-marker__sign,
+.map-marker-icon:focus-visible .map-marker__sign {
+  outline: 3px solid var(--signpost-blue);
+  outline-offset: 2px;
+}
+
+/* ---------- Falling snow (map and loading screen) ---------- */
+.snow-icon {
+  pointer-events: none;
+}
+
+/* A soft patch of falling snow centred on the resort */
+.snowfall {
+  --fall: 96px;
+  position: absolute;
+  top: -48px;
+  left: -64px;
+  width: 128px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(197 220 239 / 0.9), rgb(197 220 239 / 0));
+  overflow: hidden;
+}
+
+.flake {
+  position: absolute;
+  top: -6px;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 0 1.5px 0.5px rgb(31 95 168 / 0.55);
+  animation: fall var(--duration) linear var(--delay) infinite;
+}
+
+@keyframes fall {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift), var(--fall));
+    opacity: 0;
+  }
+}
+
+/* ---------- Loading ---------- */
+/* Sky above, a white slope across the whole screen below, the rider on its edge */
+.loading-screen {
+  --slope-height: 46vh;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--glacier);
+}
+
+.loading-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.loading-flakes {
+  --fall: 100vh;
+  position: absolute;
+  inset: 0;
+}
+
+/* The top edge rises 16% of its height from left to right */
+.loading-slope {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--slope-height);
+  background: var(--white);
+  clip-path: polygon(0 16%, 100% 0, 100% 100%, 0 100%);
+}
+
+.loading-message {
+  position: absolute;
+  right: var(--space-4);
+  bottom: 16vh;
+  left: var(--space-4);
+  max-width: 34ch;
+  margin: 0 auto;
+  font: 500 var(--size-title) / 1.4 var(--font-body);
+  text-align: center;
+}
+
+.boarder {
+  display: inline-block;
+}
+
+.boarder img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Toe edge, then heel edge: the second frame flips on for half of each cycle */
+.boarder__alt {
+  animation: carve 0.8s steps(1, end) infinite;
+}
+
+@keyframes carve {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Mid-screen the slope's edge is 8% down from its top; the frame's board sits 32px
+   above the frame's bottom, so this rests the board on the snow */
+.boarder--large {
+  position: absolute;
+  bottom: calc(var(--slope-height) * 0.92 - 30px);
+  left: 50%;
+  width: 160px;
+  height: 160px;
+  transform: translateX(-50%);
+}
+
+.boarder--small {
+  position: relative;
+  width: 48px;
+  height: 48px;
+}
+
+.loading-inline {
+  padding: var(--space-3) 0;
+}
+
+/* ---------- Less motion: flakes rest in place, the rider holds one edge ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .flake {
+    top: var(--y);
+    animation: none;
+  }
+
+  .boarder__alt {
+    animation: none;
+    opacity: 0;
+  }
+}

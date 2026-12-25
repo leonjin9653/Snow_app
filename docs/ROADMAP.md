@@ -1,6 +1,6 @@
 # Roadmap
 
-*Last updated: December 24, 2026. The original target (Nov 30, 2026) was missed. New target: a deployed public MVP by **January 11, 2027** (see D12 in `DECISIONS.md`).*
+*Last updated: December 25, 2026. The original target (Nov 30, 2026) was missed. New target: a deployed public MVP by **January 11, 2027** (see D12 in `DECISIONS.md`).*
 
 ## Guiding rules
 
@@ -53,18 +53,24 @@ Hills are open, so scheduled collection moves up from the last phase to this wee
 - [x] Moonstone parser: raise an error when the page layout changes (it used to return an empty report, logged as a success)
 - [x] QA pass over the whole codebase, and its fixes (D18): wrong "Opening soon" status, decimal snow amounts, 0/0 on missing tables, per-resort transactions, 48 h depth baseline, count limits, inactive resorts skipped
 - [ ] Save real open-day pages as fixtures once each of the 3 resorts opens, and check the parsers against them
-- [ ] Seed rows for the other 9 resorts, so all 12 show on the map with weather (D17). Claude drafts them; Leon checks the coordinates and runs them on Neon
+- [x] Seed rows for the other 9 resorts, so all 12 show on the map with weather (D17). Claude drafts them; Leon checks the coordinates and runs them on Neon
 - [x] Rename Snow App to snowbelt (D16), right before starting the frontend
-- [ ] Vite + React + Leaflet scaffold, with markers from `/resorts`
+- [x] Frontend design plan (D19)
+- [x] Frontend slice 1: Vite + React + Leaflet; sign markers, resort list, detail panel, falling snow, loading screen (placeholder art)
+- [ ] Leon: `snowfall_24h_cm` in the list query (branch `api-snowfall-24h`); Claude adds it to the model and tests
+- [ ] Leon: free CARTO keys (one for localhost, one restricted to snowbeltski.com) in `frontend/.env.local`; the two snowboarder PNGs in `frontend/public/loading/`
 - [ ] Stretch: Glen Eden and Dagmar adapters
 
 **Exit:** both endpoints return real joined data; the map shows markers locally.
 
 ## Week 3: Finish, deploy, ship (Jan 5 – Jan 11)
 
-- [ ] Sidebar with conditions, weather, "last updated" and closed / no-report states
-- [ ] Distance from the user: browser geolocation, then a backend `GET /drive-times` calling the OpenRouteService matrix API (`ORS_API_KEY` in env), with straight-line km as the fallback (D7)
-- [ ] Mobile-friendly layout
+- [x] Sidebar with conditions, weather, "last updated" and closed / no-report states (in slice 1, D19)
+- [ ] Distance from the user: browser geolocation, then a backend `GET /drive-times` calling the OpenRouteService matrix API (`ORS_API_KEY` in env), with straight-line km as the fallback (D7). Then sort the list by drive time
+- [ ] Mobile-friendly layout: the bottom sheet over the map (D19)
+- [ ] Resort pages at `/resorts/<slug>`: React Router, pre-rendered at build time, `sitemap.xml` (D19). Claude compares the pre-render tools first; Leon picks where the build gets the resort facts
+- [ ] Polish pass (Impeccable): pick extras such as a hillshade, a selected-sign lift or a wordmark swing
+- [ ] Check CARTO's basemap terms and restrict the production key before deploy
 - [ ] D14: backend is Render. Still to choose: the frontend host (Vercel, Netlify or GitHub Pages) and a scheduler more reliable than GitHub cron (an external `workflow_dispatch` trigger or the host's cron, D15)
 - [ ] Deploy backend and frontend at snowbeltski.com; then add the URL to the User-Agents in `collectors/identity.py`
 - [ ] Snow Valley: if the 403s continue, decide between a non-data-centre IP and asking them to allowlist us (D15)
@@ -85,7 +91,8 @@ Hills are opening now, so Phase 5 overlaps the MVP work above: in-season pages m
 |---|---|---|
 | December – January (hills open) | **Phase 5: Fix and collect** | Scrapers will hit real in-season pages for the first time. Expect fixes. Keep data flowing every day. |
 | January | **Phase 6: Ranking v1** | Design it once you've seen real data. Deterministic, explainable, user-adjustable weights. |
-| January – February | **Phase 7: Map overlays** | Temperature and precipitation layers |
+| January – February | **Phase 7: Map overlays** | Temperature and precipitation layers; a radar layer (e.g. RainViewer, check its terms) |
+| After MVP | **Powder days and events** | A powder-day badge from a fixed forecast rule; special events as hand-kept rows (D19) |
 | February | **Phase 8: Busyness estimation** | Webcam computer vision. Start with 1–2 cameras that clearly show a lift line. |
 | Late season | **Phase 9: History and trends** | Charts from collected data |
 | Next season | **Phase 10: Predictions** | Needs a full season of history |

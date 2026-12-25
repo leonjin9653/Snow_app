@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <!-- Placeholder: rider on the toe edge, leaning forward. Replace with toe.png. -->
+  <g transform="rotate(-10 80 128)">
+    <rect x="30" y="124" width="100" height="8" rx="4" fill="#2b3138"/>
+    <path d="M66 124 L72 98 L88 98 L96 124" fill="none" stroke="#2b3138" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="rotate(14 80 96)">
+    <path d="M70 98 L78 62 L92 62 L90 98 Z" fill="#1f5fa8"/>
+    <path d="M78 70 L52 82 M90 70 L116 64" stroke="#1f5fa8" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="85" cy="50" r="10" fill="#2b3138"/>
+  </g>
+</svg>

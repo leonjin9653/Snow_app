@@ -192,6 +192,36 @@ Check each resort's terms before processing its feeds. Never store or publish id
 
 ---
 
+## Frontend
+
+### D19. Frontend design ✅ Trail-sign look, map plus list, desktop first (Dec 25, 2026)
+
+Decided in a grilling session on Dec 25 (questions Q1–Q37). The main choices:
+
+| Area | Decision |
+|---|---|
+| Scope | Design the whole MVP frontend now, and build it in slices. Slice 1 (Week 2) is the map, the list, the detail panel and the loading screen |
+| Device | **Desktop first.** Slice 1 stacks on a phone (map above the list). The real phone layout, a bottom sheet, comes in Week 3 |
+| Layout | Map plus a list of all 12 resorts: open first, then A–Z (by drive time once D7 lands). Selecting a resort swaps the list for a detail panel, and the address shows `?resort=slug` so links can be shared |
+| Look | **Trail signs.** Solid-colour plates with white condensed text and a thin white keyline, used only for map markers, the wordmark and status. Everything else is flat |
+| Colour | Snowpack `#FAFCFE`, Glacier `#DCEBF7`, Signpost blue `#1F5FA8` (links, selection, focus; never a status), Open green `#1E7A46`, Lift-hut charcoal `#2B3138` (closed). "No report" is a white sign with a charcoal outline |
+| Type | Barlow Condensed for names and numbers, Barlow for body text, self-hosted (`@fontsource`), in sentence case. Barlow was drawn from highway signage |
+| Wordmark | Lowercase **snowbelt** |
+| Map | react-leaflet, with CARTO Positron tiles. Since Sept 2026 they need a free key (`VITE_CARTO_KEY`), which covers 5M requests a month for non-commercial use. The key is public by design, so restrict it to our domain in CARTO's dashboard |
+| Liveliness | Falling snow around resorts where our latest Open-Meteo hour has snowfall (3 intensities). It is still for reduced-motion users. A radar overlay comes later, with the map-overlays add-on |
+| Freshness | "7:40 am, 3 h ago" in Toronto time. A report goes stale after 36 h: its numbers fade and the source line says so |
+| Forecast | 3 day summaries (snow, high and low temperature, peak wind), worked out in the browser |
+| Loading | A snowboarder loop: two frames, toe edge and heel edge (art by Leon). Full-screen on the first visit; after 4 s it says the server is waking up (Render's free tier sleeps). A small version shows between pages |
+| CSS and tests | Plain CSS with variables (`src/styles/tokens.css`), no Tailwind. Vitest for the plain functions in `src/lib/` |
+
+**Resort pages (Week 3):** `/resorts/<slug>`, pre-rendered at build time with their own title and description, plus a `sitemap.xml`, so search engines can find each resort. They hold the hourly forecast, full hours and prices, getting there, and links to the report, trail map and webcams. The panel stays the quick view and links to the page. Trail maps are linked, not embedded, because they are the resorts' artwork.
+
+**After the MVP:** a powder-day badge from a fixed forecast rule (no notifications, since that would need accounts), and special events kept by hand like D5.
+
+**Why:** The day-tripper (D4) needs to scan all 12 resorts at once, so a list sits beside the map. Signs are the vernacular of a ski hill and stay legible in glare. White and light blue alone is the stock "winter app" look, so the sign motif and the real-data snow carry the identity.
+
+---
+
 ## Hosting
 
 ### D13. Hosted database ✅ Neon (Dec 22, 2026)
