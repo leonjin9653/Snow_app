@@ -6,7 +6,7 @@ Leon makes the design decisions in this project. Each entry records the options,
 
 ---
 
-## Needed by Phase 0
+## Foundations
 
 ### D1. Backend language and framework ✅ Python + FastAPI (Oct 29, 2026)
 
@@ -55,7 +55,7 @@ Also decide: **JavaScript or TypeScript?** TypeScript catches mistakes earlier a
 
 ---
 
-## Needed by Phase 1
+## Data collection
 
 ### D5. Hours and pricing ✅ Manual entry each season (Oct 29, 2026)
 
@@ -64,12 +64,13 @@ Scraping these is fragile, and they rarely change. **Recommendation:** enter the
 **Decision:** Enter manually each season in the resort seed file, with a link to the resort's pricing page.
 **Why:** Rarely changes and is formatted differently on every site, so scraping it would be fragile code for little benefit.
 
-### D6. Store forecasts, or fetch them live? ✅
+### D6. Store forecasts, or fetch them live? ✅ Hybrid: store both (Nov 13, 2026)
 
 Storing forecasts lets you later measure how accurate forecasts were (a good analysis project). Fetching live is simpler.
 
-**Decision:** The decision is to have a hybrid approach. An hourly job stores the last 3 hours (raised to 24 hours on Dec 24, see D15). A job every 6 hours stores a 72 hour snap shot. 
-**Why:** The site reads only from the DB so it fits the free tier for Postgres and it keeps forecast history so forcast accuracy can be measured later. The alternative being storing everything hourly would be like 1GB per year with a LOT of that just being duplicates of the same rows.
+**Decision:** The decision is to have a hybrid approach. An hourly job stores the last 3 hours (raised to 24 hours on Dec 24, see D15). A job every 6 hours stores a 72-hour snapshot.
+**Why:** The site reads only from the DB so it fits the free tier for Postgres and it keeps forecast history so forecast accuracy can be measured later. The alternative being storing everything hourly would be like 1GB per year with a LOT of that just being duplicates of the same rows.
+
 ### D11. SnowReport implementation ✅ Pydantic, lax mode (Nov 12, 2026)
 
 | Option | For | Against |
@@ -78,12 +79,12 @@ Storing forecasts lets you later measure how accurate forecasts were (a good ana
 | Dataclass | Built in, nothing to install | Type hints aren't enforced |
 
 **Decision:** Pydantic in lax mode (converts "45" to 45). All sanity checks live in `validate.py`, none in the model.
-**Why:** BeautifulSoup scrapes data always gets wrapped with quotations so test comes out like "20". Lax mode auto converts that text into an integer 20. Strict mode would reject "20" and force every adapter to have its own int() calls to convert strings to integers.  Also having all sanity checks in validate.py is more straight forward and declutters the code.
+**Why:** BeautifulSoup scrapes data always gets wrapped with quotations so text comes out like "20". Lax mode auto converts that text into an integer 20. Strict mode would reject "20" and force every adapter to have its own int() calls to convert strings to integers.  Also having all sanity checks in validate.py is more straight forward and declutters the code.
 
 
 ---
 
-## Needed by Phase 3
+## Distance
 
 ### D7. Distance: straight-line or driving time? ✅ Driving time via OpenRouteService (Dec 24, 2026)
 
@@ -114,7 +115,7 @@ Straight-line distance is free and instant. Driving time needs a routing service
 - **Needs true video.** Still images refreshed every minute can't support tracking. The data audit must record which cameras are real live streams.
 - **Don't build from scratch.** Start from a pretrained person detector (e.g. YOLO) and an existing multi-object tracker (e.g. ByteTrack or DeepSORT). The original work is defining each camera's lift-line region, reducing ID switches and lost tracks, fine-tuning on labeled frames from these cameras, and turning tracks into a wait time.
 - **Ground truth is what makes it impressive.** Hand-time real people in recorded clips and report the estimate's error (e.g. "mean absolute error of X minutes over N clips"). A measured accuracy number is the evidence the model works.
-- **Fallback.** If tracking is unreliable on a given camera, fall back to counting + Little's Law (option B above) for that camera, so the site always shows something.
+- **Fallback.** If tracking is unreliable on a given camera, fall back to counting + Little's Law (option B below) for that camera, so the site always shows something.
 
 **Options considered:**
 
@@ -160,6 +161,26 @@ Check each resort's terms before processing its feeds. Never store or publish id
 **Decision:** The public MVP target moves from Nov 30, 2026 to January 11, 2027.
 **Why:** The Nov 30 target was missed. Three weeks over winter break leaves room for the remaining phases (validation, two more adapters, the full API, the frontend and deployment) before the new term starts.
 
+### D16. Name ✅ snowbeltski, at snowbeltski.com (Dec 24, 2026)
+
+"Snow App" was a placeholder.
+
+| Option | For | Against |
+|---|---|---|
+| **snowbeltski.com** | Short, has "snow" in it, names the region that gets the lake-effect snow; the .com looked unregistered on Dec 24 | snowbelt.com itself is taken |
+| Snow Seekers | Flows well | SnowSeekers.ca already publishes snow conditions for BC and Alberta |
+
+**Decision:** snowbeltski, with the domain snowbeltski.com.
+**Why:** Short, catchy, has "snow" in it, and a matching .com looked available.
+**Timing:** rename the code and repo right before starting the frontend. Until then, keep using "Snow App". The Neon database name can stay `snow_app`, since users never see it and changing it would break `DATABASE_URL`.
+
+### D17. MVP resort coverage ✅ All 12 resorts (Dec 24, 2026)
+
+**Decision:** The MVP map shows all 12 target resorts, not only the ones with a working scraper.
+**What this means:** the other 9 resorts need rows in `seed.sql`, which also gets them weather, since the weather jobs run for every active resort. A resort without an adapter shows its weather and "not reported yet" for snow. Adapters for the other 9 can come after the MVP.
+
+---
+
 ## Hosting
 
 ### D13. Hosted database ✅ Neon (Dec 22, 2026)
@@ -173,6 +194,14 @@ Estimated growth: ~100–150 MB/year of snow reports and weather. Raw pages (~3 
 
 **Decision:** Neon, free plan.
 **Why:** Twice the free storage, no pausing, and it's just Postgres, which is all the app uses. Raw pages stay as 30-day GitHub Actions artifacts for now; long-term storage for them is a separate, later decision.
+
+### D14. App hosting 🟡 Backend: Render (Dec 24, 2026); frontend host and scheduler still open
+
+- **Backend ✅ Render**, chosen over Railway. If the free tier sleeps when idle, the first load will be slow.
+- **Frontend 🟡** Vercel, Netlify or GitHub Pages. Needed in Week 3.
+- **Scheduler 🟡** a more reliable trigger than GitHub cron (D15). Needed in Week 3.
+
+Check current free-tier terms before choosing.
 
 ### D15. Collection reliability ✅ Backfill now, better scheduler with D14 (Dec 24, 2026)
 
@@ -189,9 +218,3 @@ A diagnosis on Dec 24 found three problems:
 - If Snow Valley keeps returning 403: run its fetch from a non-data-centre IP, or ask Snow Valley to allowlist the scraper. **Never** disguise the scraper as a browser to get past bot protection.
 
 **Why:** The backfill stops the data loss today for a one-line change. Keeping the evidence is needed before choosing a Snow Valley fix. A red run is the cheapest possible alert. A proper scheduler belongs with the hosting decision, not before it.
-
----
-
-## Decided
-
-_(Move entries here as they're decided.)_

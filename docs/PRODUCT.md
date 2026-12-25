@@ -1,6 +1,6 @@
 # Product: Southern Ontario Snow Conditions Map
 
-*Working name TBD. Last updated: December 21, 2026.*
+*Name: snowbeltski (snowbeltski.com), see D16. The code and repo still use the placeholder "Snow App". Last updated: December 24, 2026.*
 
 ## The problem
 
@@ -17,21 +17,21 @@ A **free, public web page** where anyone can see conditions at every major south
 | Day-tripper (primary) | Saturday morning, deciding where to drive today | Current conditions, distance, how busy it is |
 | Planner (secondary) | Midweek, planning next weekend | Forecasts, snow trends, comparisons |
 
-**Open decision:** which user the main screen is designed for first. See `DECISIONS.md`.
+The main screen is designed for the day-tripper first (D4). Forecasts go lower, in the resort detail view.
 
 ## Core experience (MVP)
 
 - An interactive map of southern Ontario with a marker at each resort.
 - Clicking a marker opens a sidebar with:
   - Resort name, website link, location
-  - Distance from the user (with location permission)
+  - Driving time from the user (with location permission), or straight-line distance as a fallback (D7)
   - Snow depth and terrain or lifts open (from the resort's snow report)
   - Current weather and recent snowfall at the resort's coordinates
   - Open hours and pricing (see the note below)
   - When the data was last updated (always shown, so users can trust it)
-- Shows a clear "closed / no report yet" state. This matters because the site launches before the season starts.
+- Shows a clear "closed / no report yet" state. This matters because hills open on different dates, close for bad weather, and don't all report every field.
 
-**Note on hours and pricing:** these change rarely and vary in format across sites. The MVP treats them as manually maintained resort info (plus a link to the resort's own pricing page), not scraped data.
+**Note on hours and pricing:** these change rarely and vary in format across sites. The MVP treats them as manually maintained resort info (plus a link to the resort's own pricing page), not scraped data (D5).
 
 ## Add-on layers (after MVP)
 
@@ -59,6 +59,6 @@ Each layer is independent and can ship separately.
 
 ## What success looks like
 
-- **By January 11, 2027:** a deployed, public site showing all target resorts on a map, with live weather and working scrapers, ready to collect data the day hills open. Good enough to put on a resume with a live link.
+- **By January 11, 2027:** a deployed, public site showing all target resorts on a map, with live weather and working scrapers, collecting data on a schedule. Good enough to put on a resume with a live link. All 12 resorts show weather; ones without a scraper yet show "not reported yet" for snow (D17). On Dec 24, 3 of 12 were set up: Moonstone, Horseshoe and Snow Valley.
 - **During the season:** snow reports collected several times a day for the whole season, and a ranking that friends actually use.
 - **Long term:** a busyness estimate nobody else provides, and enough history to predict conditions.

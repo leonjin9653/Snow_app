@@ -1,6 +1,6 @@
 # Roadmap
 
-*Last updated: December 21, 2026. The original target (Nov 30, 2026) was missed. New target: a deployed public MVP by **January 11, 2027** (see D12 in `DECISIONS.md`).*
+*Last updated: December 24, 2026. The original target (Nov 30, 2026) was missed. New target: a deployed public MVP by **January 11, 2027** (see D12 in `DECISIONS.md`).*
 
 ## Guiding rules
 
@@ -13,19 +13,19 @@
 
 ## Phase 0: Foundations (~~Oct 29 – Nov 4~~, minimum done)
 
-- [ ] Make the decisions marked "needed by Phase 0" in `DECISIONS.md` (D1–D3 done; D4 open)
+- [x] Make the foundation decisions in `DECISIONS.md` (D1–D4)
 - [x] Create the GitHub repo, add these docs, set up the folder structure
-- [x] Data audit for all 12 resorts, off-season pass (`docs/data-audit.md`). Re-check in December.
-- [ ] Build the resort seed file: name, coordinates, URLs, hours, pricing link (1 of 12 in `backend/db/seed.sql`; no hours yet)
+- [x] Data audit for all 12 resorts, off-season pass (`docs/data-audit.md`). In-season re-check still to do, see its checklist.
+- [ ] Build the resort seed file: name, coordinates, URLs, hours, pricing link (3 of 12 in `backend/db/seed.sql`; no hours yet)
 - [x] Open-Meteo script: fetch weather with Python (`collectors/weather.py`, runs for every active resort)
 
 **Minimum:** repo exists, audit done for the 3 resorts you'll scrape first.
 
 ## Who does what
 
-**Leon** writes the API SQL queries, any schema changes and the ranking. He also saves in-season fixture pages, checks seed data, creates accounts and secrets, and writes the resume bullet. **Claude** builds `validate.py`, raw payload saving, adapters, workflows, the FastAPI glue, the React frontend, tests and the README draft, one reviewable change at a time. **Leon decides** D4, D7, D13 (hosted DB), D14 (app hosting), which extra adapters to add, and the validation thresholds.
+**Leon** writes the API SQL queries, any schema changes and the ranking. He also saves in-season fixture pages, checks seed data, creates accounts and secrets, and writes the resume bullet. **Claude** builds `validate.py`, raw payload saving, adapters, workflows, the FastAPI glue, the React frontend, tests and the README draft, one reviewable change at a time. **Leon decides** the rest of D14 (frontend host and scheduler), which extra adapters to add, and the validation thresholds.
 
-**Cut order if behind:** stretch adapters → mobile polish → geolocation distance. Never cut scheduled collection.
+**Cut order if behind:** stretch adapters → mobile polish → driving times (keep straight-line distance). Never cut scheduled collection.
 
 ## Week 1: Collection running in production (Dec 22 – Dec 28)
 
@@ -35,7 +35,7 @@ Hills are open, so scheduled collection moves up from the last phase to this wee
 - [x] Cleanups: `.env.example`, stale `readme` line in `backend/pyproject.toml`
 - [x] Save raw payloads and set `scrape_runs.raw_payload_path`
 - [x] Validation (`collectors/validate.py`, marks runs `suspicious` and skips the insert)
-- [x] Save December fixtures (resorts still closed; save open-day pages once they open) for Moonstone, Horseshoe and Snow Valley; Moonstone open-day test
+- [x] Save December fixtures for Moonstone, Horseshoe and Snow Valley (all closed that day; the open-day tests edit a closed page)
 - [x] Horseshoe and Snow Valley adapters (3 of 3); `run_scrape.py` loops over adapters with a delay
 - [x] Seed rows for Horseshoe and Snow Valley, with pricing URLs
 - [x] D13: hosted DB, decided: Neon
@@ -50,6 +50,10 @@ Hills are open, so scheduled collection moves up from the last phase to this wee
 - [ ] Leon: SQL for the latest report, latest observation and current forecast per resort, plus the detail query (reviewed; final list and forecast versions to send); `snow_reports (resort_id, scraped_at DESC)` index
 - [ ] `GET /resorts` returns joined data (latest report and weather); `GET /resorts/{slug}` adds the forecast; 404 for unknown slugs; CORS
 - [x] D4 (main screen user): day-tripper. D7 (distance): driving time via OpenRouteService, straight-line fallback
+- [ ] Moonstone parser: raise an error when the page layout changes. Today it returns an empty report, which is logged as a success
+- [ ] Save real open-day pages as fixtures once each of the 3 resorts opens, and check the parsers against them
+- [ ] Seed rows for the other 9 resorts, so all 12 show on the map with weather (D17). Claude drafts them; Leon checks the coordinates and runs them on Neon
+- [ ] Rename Snow App to snowbeltski (D16), right before starting the frontend
 - [ ] Vite + React + Leaflet scaffold, with markers from `/resorts`
 - [ ] Stretch: Glen Eden and Dagmar adapters
 
@@ -60,21 +64,21 @@ Hills are open, so scheduled collection moves up from the last phase to this wee
 - [ ] Sidebar with conditions, weather, "last updated" and closed / no-report states
 - [ ] Distance from the user: browser geolocation, then a backend `GET /drive-times` calling the OpenRouteService matrix API (`ORS_API_KEY` in env), with straight-line km as the fallback (D7)
 - [ ] Mobile-friendly layout
-- [ ] D14: app hosting (backend: Render or Railway; frontend: Vercel, Netlify or GitHub Pages), including a scheduler more reliable than GitHub cron (an external `workflow_dispatch` trigger or the host's cron, D15)
+- [ ] D14: backend is Render. Still to choose: the frontend host (Vercel, Netlify or GitHub Pages) and a scheduler more reliable than GitHub cron (an external `workflow_dispatch` trigger or the host's cron, D15)
 - [ ] Deploy backend and frontend
 - [ ] Snow Valley: if the 403s continue, decide between a non-data-centre IP and asking them to allowlist us (D15)
-- [ ] Failure alert: failed runs already turn red (D15); add a daily check that alerts if a job hasn't run at all in 24 h
+- [ ] Failure alert: failed runs already turn red (D15). Add a daily check that alerts if a job hasn't run at all in 24 h
 - [ ] README with screenshots, architecture diagram and live link
 - [ ] Resume bullet
 - [ ] Stretch: Blue Mountain (D10 rules), Lakeridge, Brimacombe
 
-**Exit:** public URL live, scheduled jobs running, README done. **This is the January deliverable.**
+**Exit:** public URL live with all 12 resorts on the map, scheduled jobs running, README done. **This is the January deliverable.**
 
 ---
 
 ## After the MVP (in-season)
 
-Hills are opening now, so Phase 5 overlaps the MVP work above: in-season pages will break or change parsers while Phases 1–4 are still in progress.
+Hills are opening now, so Phase 5 overlaps the MVP work above: in-season pages may break parsers while the API and frontend are still being built.
 
 | When | Phase | Notes |
 |---|---|---|

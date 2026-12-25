@@ -1,6 +1,6 @@
 # Architecture
 
-*Last updated December 21, 2026. The tech stack is confirmed (D1–D3 in `DECISIONS.md`). The real schema lives in `backend/db/schema.sql`. If this page and that file disagree, the file wins.*
+*Last updated December 24, 2026. Collection and storage are running; the API has its first endpoint; the frontend isn't started. The real schema lives in `backend/db/schema.sql`. If this page and that file disagree, the file wins.*
 
 ## The big picture
 
@@ -27,8 +27,8 @@ The system has three independent parts that only talk to each other through the 
                     ┌───────────────────────────────┐
                     │   3. SERVING                   │
                     │   Backend API (FastAPI)        │
-                    │   GET /resorts, /resorts/{id}, │
-                    │   /rankings (later)            │
+                    │   GET /resorts,                │
+                    │   /resorts/{slug}, /drive-times│
                     └───────────────┬────────────────┘
                                     │ JSON over HTTP
                                     ▼
@@ -47,7 +47,7 @@ The system has three independent parts that only talk to each other through the 
 - One adapter per resort, because every site is different.
 - Each adapter does two things: **fetch** (get the HTML or JSON) and **parse** (turn it into the common format).
 - Every adapter returns the same shape, a `SnowReport` object (see below). Nothing downstream needs to know which resort the data came from.
-- The raw response is saved too, so parsers can be fixed and old data re-parsed later without losing anything.
+- The raw response is saved too, so parsers can be fixed and old pages re-parsed. In production, raw pages are kept as GitHub Actions artifacts for 30 days. Longer-term storage is undecided (D13).
 
 ```
 fetch(resort) -> raw HTML/JSON   ──►   parse(raw) -> SnowReport   ──►   validate   ──►   save
@@ -57,30 +57,34 @@ fetch(resort) -> raw HTML/JSON   ──►   parse(raw) -> SnowReport   ──�
 
 Every scrape is logged in `scrape_runs`, whatever the outcome. A scrape is marked as **failed** or **suspicious** when:
 
-- The request errors or times out
-- The parser can't find the expected fields
-- The values are impossible (negative depth, more runs open than exist, depth jumped 200 cm overnight)
+- **Failed:** the request errors or times out, or the parser raises because the page layout changed. For HTTP errors, the error page and the blocking headers are kept as evidence (D15).
+- **Suspicious:** the values are implausible, such as a negative depth, more runs open than exist, or a base depth that moved more than 100 cm since the last saved report. The checks and thresholds live in `collectors/validate.py`.
 
-A failed scrape writes **no** snow report. It never overwrites good data with garbage. Alerting can start simple: a daily summary of failures (for example as a GitHub Actions failure email).
+Neither writes a snow report, so bad data never replaces good data. If any resort fails or is suspicious, the script exits non-zero, the GitHub Actions run turns red, and GitHub emails the owner.
+
+**Known gap:** the Moonstone parser returns an empty report instead of raising when the layout changes, so that failure is logged as a success.
 
 ### Weather
 
 - Open-Meteo, queried by each resort's latitude and longitude. Free, no API key.
-- Decided in D6: an hourly job stores the last 3 hours of observations, and a job every 6 hours stores a 72-hour forecast snapshot.
+- Decided in D6: an hourly job stores observations, and a job every 6 hours stores a 72-hour forecast snapshot. Each observations run looks back 24 hours to fill gaps left by dropped runs (D15). Re-saving an hour is safe because the insert is an upsert.
 
 ### Schedules
 
 | Source | How often | Why |
 |---|---|---|
-| Snow reports | 3–4×/day in season | Resorts update about once or twice a day. Polite scraping. |
-| Weather | Hourly | Cheap, and the API allows it |
+| Snow reports | 3×/day: 7 AM, noon and 4 PM Toronto time (EST) | Resorts update about once or twice a day. Polite scraping. |
+| Weather observations | Hourly | Cheap, and the API allows it |
+| Weather forecast | Every 6 hours | Keeps forecast history without storing mostly duplicate rows (D6) |
 | Webcam busyness (later) | Frequent during operating hours only | See `DECISIONS.md` |
 
-**Proposed scheduler:** GitHub Actions on a cron schedule. It's free, it doesn't need an always-on server, and it fits a project that already lives on GitHub. The alternative is a scheduler inside the backend (APScheduler), but that needs the server to stay awake.
+**Scheduler:** GitHub Actions cron (`.github/workflows/`). It's free and doesn't need an always-on server, but it's best-effort and sometimes drops runs. A more reliable trigger will be chosen together with app hosting (D14, D15).
 
-## 2. Storage: draft schema
+## 2. Storage
 
-PostgreSQL. Every snapshot is kept, never overwritten. History is the long-term asset.
+PostgreSQL, hosted on Neon (D13). Snow reports and forecast snapshots are kept, never overwritten. Weather observations have one row per resort per hour, refreshed if fetched again. History is the long-term asset.
+
+**Never run `schema.sql` on Neon:** it drops every table. Change the live schema with `ALTER` or `CREATE INDEX`, and update `schema.sql` to match.
 
 ```
 resorts
@@ -105,7 +109,7 @@ scrape_runs                 -- one row per attempt, success or failure
   status (success / failed / suspicious), error_message, raw_payload_path
 ```
 
-**Normalization rules (draft):**
+**Normalization rules:**
 
 - All depths in **cm**, all temperatures in **°C**, all timestamps in **UTC** (converted to Toronto time only for display).
 - Store **counts** (`runs_open`, `runs_total`), not percentages. A percentage can always be computed from counts, but not the reverse.
@@ -115,27 +119,30 @@ scrape_runs                 -- one row per attempt, success or failure
 
 ### Backend API (FastAPI)
 
-| Endpoint | Returns |
-|---|---|
-| `GET /resorts` | All resorts with their latest snow report and weather (for map markers) |
-| `GET /resorts/{slug}` | Full detail for the sidebar |
-| `GET /resorts/{slug}/history` | Time series (later) |
-| `GET /rankings?lat=&lon=&weights=` | Personalized ranking (later) |
+| Endpoint | Returns | Status |
+|---|---|---|
+| `GET /health` | `{"status": "ok"}` | Built |
+| `GET /resorts` | All active resorts, for map markers | Built with resort info only; latest report and weather are next |
+| `GET /resorts/{slug}` | Full detail for the sidebar, including the forecast | Week 2 |
+| `GET /drive-times` | Driving time from the user to every resort (D7) | Week 3 |
+| `GET /resorts/{slug}/history` | Time series | After MVP |
+| `GET /rankings?lat=&lon=&weights=` | Personalized ranking | After MVP |
 
 ### Frontend
 
 - React (built with Vite), with Leaflet for the map (free, no API key, OpenStreetMap tiles).
-- **Distance from the user:** browser geolocation, computed in the frontend. The MVP shows straight-line distance. Driving time needs a routing service. **Open decision.**
+- **Main screen:** designed for the day-tripper (D4). Markers and popups lead with open/closed status, runs open, new snow, current weather and distance. The forecast sits lower, in the detail view.
+- **Distance from the user (D7):** the browser asks for location, and the backend gets driving times from OpenRouteService, so the API key never reaches the browser. If location is denied or the call fails, the frontend shows straight-line km instead.
 - Weather overlays (later): radar or precipitation tile layers from a free provider. Check current terms before choosing one.
 
-## Hosting (proposal, all free tiers)
+## Hosting (all free tiers)
 
-| Part | Option | Note |
+| Part | Choice | Note |
 |---|---|---|
-| Frontend | Vercel, Netlify or GitHub Pages | Static site, free |
-| Backend | Render or Railway | Free tiers may sleep when idle, so the first load is slow |
-| Database | Neon or Supabase (Postgres) | Check free tier storage limits |
-| Scheduled jobs | GitHub Actions | Free minutes for public repos |
+| Database | Neon (D13) | Running |
+| Scheduled jobs | GitHub Actions | Running; a more reliable trigger is planned (D15) |
+| Backend | Render (D14) | Not deployed yet. The free tier may sleep when idle, so the first load is slow |
+| Frontend | **Open (D14):** Vercel, Netlify or GitHub Pages | Static site |
 
 Check current free-tier terms before committing, because these change often.
 
@@ -146,12 +153,12 @@ Check current free-tier terms before committing, because these change often.
 ├── CLAUDE.md
 ├── docs/            PRODUCT.md, ARCHITECTURE.md, ROADMAP.md, DECISIONS.md, data-audit.md
 ├── backend/
-│   ├── app/         FastAPI app, API routes, DB models
-│   ├── collectors/  adapters/ (one file per resort), weather.py, db.py, run_*.py, raw_store.py, validate.py
+│   ├── app/         main.py (routes), models.py (response models), database.py (connection pool)
+│   ├── collectors/  adapters/ (one file per resort), weather.py, snow_report.py, db.py, run_*.py, raw_store.py, validate.py, timeutil.py
 │   ├── db/          schema.sql, seed.sql
-│   └── tests/       parser tests using saved sample pages
-├── frontend/        React + Leaflet app
-└── .github/workflows/  scheduled scrape and weather jobs
+│   └── tests/       parser tests using saved pages, plus validation and runner tests
+├── frontend/        React + Leaflet app (empty for now)
+└── .github/workflows/  scheduled scrape and weather jobs, tests on every push
 ```
 
-**Testing approach:** save a real copy of each resort's report page in `tests/fixtures/` and test the parser against it. That way parsers can be tested in November, before any hill opens, and a test fails clearly when a site's layout changes.
+**Testing approach:** save a real copy of each resort's report page in `tests/fixtures/` and test the parser against it. Tests never touch live sites. When a site changes its layout, save the new page as a fixture and update the parser against it.

@@ -2,17 +2,17 @@
 
 A free web app that shows ski and snowboard conditions for southern Ontario hills on one interactive map, so you can decide where and when to go without checking a dozen resort websites.
 
-**Status:** in progress. Data pipeline and first API endpoint built (target: public MVP by January 11, 2027).
+**Status:** in progress. Snow reports from 3 resorts and weather are collected on a schedule, and the first API endpoint is built. The map is next (target: public MVP by January 11, 2027).
 
 ## Planned features
 
-- Interactive map of 12 southern Ontario resorts with current conditions
+- Interactive map of 12 southern Ontario resorts with current conditions and driving times
 - Snow depth and open terrain scraped from resort reports, weather from Open-Meteo
 - Later: personalized "where should I go today?" ranking, webcam-based lift wait estimates, historical trends
 
 ## Tech stack
 
-Python (FastAPI) · PostgreSQL · React + Leaflet (JavaScript) · GitHub Actions for scheduled scraping
+Python (FastAPI) · PostgreSQL (Neon) · React + Leaflet (JavaScript) · GitHub Actions for scheduled scraping
 
 ## Docs
 
