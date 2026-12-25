@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 
 from collectors.adapters.snow_valley import parse
 from collectors.snow_report import ResortStatus
@@ -48,3 +49,42 @@ def test_open_day():
 def test_missing_table_raises():
     with pytest.raises(ValueError, match="layout"):
         parse("<html><body>maintenance</body></html>", NOW)
+
+
+def _with_skiing_status(text):
+    """The fixture with the 'Skiing & Boarding' value replaced by `text`."""
+    soup = BeautifulSoup(load(), "html.parser")
+    for row in soup.select("tr.uael-table-row"):
+        cells = row.find_all(["td", "th"])
+        if len(cells) == 2 and "skiing" in cells[0].get_text().lower():
+            cells[1].select_one(".uael-table__text-inner").string = text
+    return str(soup)
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Closed", ResortStatus.CLOSED),
+    ("Open", ResortStatus.OPEN),
+    ("Open 9am - 9pm", ResortStatus.OPEN),
+    ("Opening December 26", ResortStatus.UNKNOWN),
+    ("Opening soon", ResortStatus.UNKNOWN),
+    ("Reopens Saturday", ResortStatus.UNKNOWN),
+    ("", ResortStatus.UNKNOWN),
+])
+def test_status_matches_whole_words(text, expected):
+    assert parse(_with_skiing_status(text), NOW).status == expected
+
+
+def test_decimal_new_snow_is_rounded_not_misread():
+    cell = '<span class="uael-table__text-inner">{}</span>'
+    html = load().replace(cell.format("0cm"), cell.format("2.5cm"), 1)  # new snow
+    assert parse(html, NOW).new_snow_24h_cm == 3
+
+
+@pytest.mark.parametrize("name", ["Runs", "Lifts"])
+def test_missing_count_rows_raise(name):
+    soup = BeautifulSoup(load(), "html.parser")
+    for row in soup.select("div.lead-row"):
+        if row.select_one(".lead-name").get_text(strip=True) == name:
+            row.decompose()
+    with pytest.raises(ValueError, match="layout"):
+        parse(str(soup), NOW)

@@ -72,7 +72,7 @@ def _open_and_total(soup, name):
             match = re.search(r"(\d+)\s*/\s*(\d+)", count.get_text())
             if match:
                 return int(match.group(1)), int(match.group(2))
-    return None, None
+    raise ValueError(f"'{name}' open/total count not found; page layout may have changed")
 
 
 def _cm(text):
@@ -93,8 +93,9 @@ def _status(table, runs_open):
     if runs_open:
         return ResortStatus.OPEN
     skiing = table.get("skiing & boarding", "").lower()
-    if "closed" in skiing:
+    # Whole words only: "Opening Dec 26" or "Reopens Saturday" mean not open yet
+    if re.search(r"\bclosed\b", skiing):
         return ResortStatus.CLOSED
-    if "open" in skiing:
+    if re.search(r"\bopen\b", skiing):
         return ResortStatus.OPEN
     return ResortStatus.UNKNOWN

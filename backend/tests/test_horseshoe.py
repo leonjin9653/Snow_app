@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 
 from collectors.adapters.horseshoe import parse
 from collectors.snow_report import ResortStatus
@@ -51,3 +52,27 @@ def test_unknown_status_class_raises():
 def test_missing_sections_raise():
     with pytest.raises(ValueError, match="layout"):
         parse("<html><body>maintenance</body></html>", NOW)
+
+
+@pytest.mark.parametrize("section", ["section.report-alpine", "section.report-lifts"])
+def test_sections_without_tables_raise_instead_of_0_of_0(section):
+    soup = BeautifulSoup(load(), "html.parser")
+    for table in soup.select(f"{section} table.report-table"):
+        table.decompose()
+    with pytest.raises(ValueError, match="layout"):
+        parse(str(soup), NOW)
+
+
+def test_note_row_is_not_counted_as_a_run():
+    soup = BeautifulSoup(load(), "html.parser")
+    tbody = soup.select_one("section.report-alpine table.report-table tbody")
+    tbody.append(BeautifulSoup('<tr><td colspan="3">Grooming tonight</td></tr>',
+                               "html.parser"))
+    assert parse(str(soup), NOW).runs_total == 25
+
+
+def test_unreadable_update_date_becomes_none():
+    html = load().replace("December 21, 2026", "Decembr 21, 2026")
+    report = parse(html, NOW)
+    assert report.reported_at is None
+    assert report.runs_total == 25  # the rest of the report still parses

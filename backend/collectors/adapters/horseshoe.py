@@ -42,9 +42,14 @@ def parse(html: str, scraped_at: datetime) -> SnowReport:
         row
         for table in alpine.select("table.report-table")
         if _level(table) != TERRAIN_PARK
-        for row in table.select("tbody tr")
+        for row in _status_rows(table)
     ]
-    lift_rows = lifts.select("table.report-table tbody tr")
+    lift_rows = [row for table in lifts.select("table.report-table")
+                 for row in _status_rows(table)]
+    # Horseshoe always lists its runs and lifts, open or not: none at all means
+    # the tables moved, and 0/0 would be a wrong report, not a missing one
+    if not run_rows or not lift_rows:
+        raise ValueError("no run or lift rows found; page layout may have changed")
     runs_open = sum(_is_open_today(row) for row in run_rows)
 
     return SnowReport(
@@ -64,6 +69,12 @@ def parse(html: str, scraped_at: datetime) -> SnowReport:
 def _level(table):
     heading = table.select_one("th.run-level")
     return heading.get_text(" ", strip=True).lower() if heading else ""
+
+
+def _status_rows(table):
+    """Rows with a name cell plus at least one session cell. Skips note rows,
+    e.g. a single cell spanning the table, which aren't runs or lifts."""
+    return [row for row in table.select("tbody tr") if len(row.find_all("td")) >= 2]
 
 
 def _is_open_today(row) -> bool:
@@ -105,7 +116,11 @@ def _reported_at(soup):
     match = re.search(r"([A-Z][a-z]+ \d{1,2}, \d{4})", updated.get_text())
     if match is None:
         return None
-    return toronto_date_to_utc(datetime.strptime(match.group(1), "%B %d, %Y").date())
+    try:
+        day = datetime.strptime(match.group(1), "%B %d, %Y").date()
+    except ValueError:
+        return None  # e.g. a typo like "Decembr": an optional field, so not worth failing the scrape
+    return toronto_date_to_utc(day)
 
 
 def _status(alpine, runs_open):
