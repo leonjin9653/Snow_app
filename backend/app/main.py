@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import queries
 from app.database import get_conn, pool
-from app.models import Resort, ResortDetail
+from app.models import ResortDetail, ResortListItem
 
 
 @asynccontextmanager
@@ -33,10 +33,10 @@ def health():
     return {"status": "ok"}
 
 
-@app.get("/resorts", response_model=list[Resort])
+@app.get("/resorts", response_model=list[ResortListItem])
 def list_resorts(conn=Depends(get_conn)):
-    """Every active resort with its latest snow report and weather, sorted by name."""
-    return [Resort.from_row(row) for row in queries.list_resorts(conn)]
+    """Every active resort with its latest snow report, weather and 24 h snowfall, sorted by name."""
+    return [ResortListItem.from_row(row) for row in queries.list_resorts(conn)]
 
 
 @app.get("/resorts/{slug}", response_model=ResortDetail)

@@ -122,7 +122,7 @@ scrape_runs                 -- one row per attempt, success or failure
 | Endpoint | Returns | Status |
 |---|---|---|
 | `GET /health` | `{"status": "ok"}` | Built |
-| `GET /resorts` | All active resorts, each with `latest_report` and `weather` (the newest past hour), or `null` if there's none yet; for map markers | Built |
+| `GET /resorts` | All active resorts, each with `latest_report` and `weather` (the newest past hour), or `null` if there's none yet, plus `snowfall_24h_cm` (the sum of the past 24 hourly observations; `null` with no observations, `0` when none fell); for the map and list | Built |
 | `GET /resorts/{slug}` | Everything above, plus links, hours, notes and `forecast` (the newest forecast run's next 72 h); 404 for an unknown or inactive slug | Built |
 | `GET /drive-times` | Driving time from the user to every resort (D7) | Week 3 |
 | `GET /resorts/{slug}/history` | Time series | After MVP |

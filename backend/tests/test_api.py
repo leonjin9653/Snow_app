@@ -21,6 +21,7 @@ NO_REPORT = {key: None for key in REPORT}
 WEATHER = {"weather_valid_at": HOUR, "temperature_c": -4.5, "precipitation_mm": 0.0,
            "snowfall_cm": 0.2, "wind_kmh": 18.0}
 NO_WEATHER = {key: None for key in WEATHER}
+SNOW_24H = {"snowfall_24h_cm": 1.5}      # list query only
 DETAIL_EXTRA = {"report_url": None, "pricing_url": None, "hours_text": None, "notes": None}
 FORECAST = [{"valid_at": HOUR, "temperature_c": -5.0, "precipitation_mm": 0.0,
              "snowfall_cm": 1.0, "wind_kmh": 20.0}]
@@ -35,7 +36,8 @@ def client():
 
 
 def test_list_nests_report_and_weather(client, monkeypatch):
-    monkeypatch.setattr(queries, "list_resorts", lambda conn: [RESORT | REPORT | WEATHER])
+    monkeypatch.setattr(queries, "list_resorts",
+                        lambda conn: [RESORT | REPORT | WEATHER | SNOW_24H])
 
     body = client.get("/resorts").json()
 
@@ -48,16 +50,36 @@ def test_list_nests_report_and_weather(client, monkeypatch):
     assert resort["latest_report"]["new_snow_7d_cm"] is None
     assert resort["weather"]["valid_at"] == "2026-12-25T17:00:00Z"
     assert resort["weather"]["snowfall_cm"] == 0.2
+    assert resort["snowfall_24h_cm"] == 1.5
 
 
 def test_list_resort_without_data_has_nulls(client, monkeypatch):
     monkeypatch.setattr(queries, "list_resorts",
-                        lambda conn: [RESORT | NO_REPORT | NO_WEATHER])
+                        lambda conn: [RESORT | NO_REPORT | NO_WEATHER
+                                      | {"snowfall_24h_cm": None}])
 
     resort = client.get("/resorts").json()[0]
 
     assert resort["latest_report"] is None
     assert resort["weather"] is None
+    assert resort["snowfall_24h_cm"] is None  # no observations: not reported, never 0
+
+
+def test_list_keeps_a_real_zero_snowfall(client, monkeypatch):
+    # Open-Meteo measured and no snow fell: that's 0, not "not reported"
+    monkeypatch.setattr(queries, "list_resorts",
+                        lambda conn: [RESORT | REPORT | WEATHER | {"snowfall_24h_cm": 0.0}])
+
+    assert client.get("/resorts").json()[0]["snowfall_24h_cm"] == 0.0
+
+
+def test_list_rounds_float_noise_in_snowfall(client, monkeypatch):
+    # The column is REAL, so Postgres sums come back like 1.3299999
+    monkeypatch.setattr(queries, "list_resorts",
+                        lambda conn: [RESORT | REPORT | WEATHER
+                                      | {"snowfall_24h_cm": 1.3299999}])
+
+    assert client.get("/resorts").json()[0]["snowfall_24h_cm"] == 1.33
 
 
 def test_detail_includes_forecast(client, monkeypatch):
@@ -81,6 +103,7 @@ def test_detail_includes_forecast(client, monkeypatch):
     assert asked == {"slug": "horseshoe", "resort_id": 2}
     assert body["latest_report"]["base_depth_cm"] == 40
     assert body["pricing_url"] is None
+    assert "snowfall_24h_cm" not in body  # list-only field
     assert body["forecast"] == [{"valid_at": "2026-12-25T17:00:00Z", "temperature_c": -5.0,
                                  "precipitation_mm": 0.0, "snowfall_cm": 1.0,
                                  "wind_kmh": 20.0}]

@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 
 class ReportOut(BaseModel):
@@ -30,7 +30,7 @@ class WeatherHour(BaseModel):
 
 
 class Resort(BaseModel):
-    """One item of GET /resorts: enough to draw a map marker and its popup."""
+    """Fields shared by the list and the detail endpoints."""
     slug: str
     name: str
     latitude: float
@@ -42,6 +42,20 @@ class Resort(BaseModel):
     @classmethod
     def from_row(cls, row: dict) -> "Resort":
         return cls(**row, **_nested_from_row(row))
+
+
+class ResortListItem(Resort):
+    """One item of GET /resorts: Resort plus snow that fell in the last 24 h.
+
+    List-only, because only LIST_SQL computes it; the panel reads it from the list.
+    """
+    snowfall_24h_cm: float | None        # None: no observations in the last 24 h
+
+    @field_validator("snowfall_24h_cm")
+    @classmethod
+    def _round(cls, value: float | None) -> float | None:
+        # The column is REAL, so sums come back like 1.3299999
+        return None if value is None else round(value, 2)
 
 
 class ResortDetail(Resort):

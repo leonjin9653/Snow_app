@@ -6,6 +6,9 @@ for days.
 
 rn = 1 sits in each LEFT JOIN's ON clause, not in WHERE: a resort with no report
 or weather yet still gets its row, with NULLs in those columns.
+
+snow_24h needs no rn: GROUP BY already gives one row per resort. A resort with no
+observations in the last 24 h gets NULL from the LEFT JOIN, never 0.
 """
 
 LIST_SQL = """
@@ -31,6 +34,16 @@ latest_obs AS (
     FROM weather_observations
     WHERE is_forecast = false
       AND valid_at <= NOW()
+),
+snow_24h AS (
+    SELECT
+        resort_id,
+        SUM(snowfall_cm) AS snow_24h_cm
+    FROM weather_observations
+    WHERE is_forecast = false
+      AND valid_at > NOW() - INTERVAL '24 hours'
+      AND valid_at <= NOW()
+    GROUP BY resort_id
 )
 SELECT
     r.id, r.slug, r.name, r.latitude, r.longitude, r.website_url,
@@ -38,12 +51,15 @@ SELECT
     lr.base_depth_cm, lr.new_snow_24h_cm, lr.new_snow_7d_cm,
     lr.runs_open, lr.runs_total, lr.lifts_open, lr.lifts_total,
     lo.valid_at AS weather_valid_at,
-    lo.temperature_c, lo.precipitation_mm, lo.snowfall_cm, lo.wind_kmh
+    lo.temperature_c, lo.precipitation_mm, lo.snowfall_cm, lo.wind_kmh,
+    s24.snow_24h_cm AS snowfall_24h_cm
 FROM resorts AS r
 LEFT JOIN latest_report AS lr
     ON lr.resort_id = r.id AND lr.rn = 1
 LEFT JOIN latest_obs AS lo
     ON lo.resort_id = r.id AND lo.rn = 1
+LEFT JOIN snow_24h AS s24
+    ON s24.resort_id = r.id
 WHERE r.active
 ORDER BY r.name
 """
