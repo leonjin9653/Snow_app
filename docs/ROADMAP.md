@@ -51,6 +51,7 @@ Hills are open, so scheduled collection moves up from the last phase to this wee
 - [x] `GET /resorts` returns joined data (latest report and weather); `GET /resorts/{slug}` adds the forecast; 404 for unknown slugs; CORS
 - [x] D4 (main screen user): day-tripper. D7 (distance): driving time via OpenRouteService, straight-line fallback
 - [x] Moonstone parser: raise an error when the page layout changes (it used to return an empty report, logged as a success)
+- [x] QA pass over the whole codebase, and its fixes (D18): wrong "Opening soon" status, decimal snow amounts, 0/0 on missing tables, per-resort transactions, 48 h depth baseline, count limits, inactive resorts skipped
 - [ ] Save real open-day pages as fixtures once each of the 3 resorts opens, and check the parsers against them
 - [ ] Seed rows for the other 9 resorts, so all 12 show on the map with weather (D17). Claude drafts them; Leon checks the coordinates and runs them on Neon
 - [ ] Rename Snow App to snowbeltski (D16), right before starting the frontend

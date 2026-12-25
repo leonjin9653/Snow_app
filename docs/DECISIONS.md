@@ -81,6 +81,16 @@ Storing forecasts lets you later measure how accurate forecasts were (a good ana
 **Decision:** Pydantic in lax mode (converts "45" to 45). All sanity checks live in `validate.py`, none in the model.
 **Why:** BeautifulSoup scrapes data always gets wrapped with quotations so text comes out like "20". Lax mode auto converts that text into an integer 20. Strict mode would reject "20" and force every adapter to have its own int() calls to convert strings to integers.  Also having all sanity checks in validate.py is more straight forward and declutters the code.
 
+### D18. Validation and parsing rules after the QA pass ✅ (Dec 25, 2026)
+
+A full test pass on Dec 25 found three rules that needed a choice:
+
+| Question | Decision | Why |
+|---|---|---|
+| The depth-jump check compares against the last saved report, but suspicious reports aren't saved. A real jump (0 → 120 cm on opening day) would stay "suspicious" forever. | **Compare only against a report saved in the last 48 h** (`DEPTH_JUMP_WINDOW`). | A stale pre-season 0 isn't a fair baseline. At worst, a real jump is held back for 48 h, then accepted. |
+| A resort posting tomorrow's date in the evening gives a `reported_at` after `scraped_at`. | **Allow up to 1 day** (`REPORTED_AT_SLACK`). | It's normal behaviour, not bad data. |
+| An optional field the parser can't read (e.g. a misspelled date). | **It becomes `None`; the scrape still succeeds**, the same in every adapter. | One unreadable optional field shouldn't throw away the rest of a good report. Missing *required* parts of the page (the runs and lifts tables) still raise, because that means the layout changed. |
+
 
 ---
 
