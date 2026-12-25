@@ -10,15 +10,15 @@ from collectors import run_scrape
 
 
 @pytest.fixture
-def fake_db(monkeypatch):
-    calls = SimpleNamespace(runs=[], reports=[])
+def fake_db(monkeypatch, fake_conn):
+    calls = SimpleNamespace(runs=fake_conn.track([]), reports=fake_conn.track([]))
 
     def save_scrape_run(conn, resort_id, source, started_at, finished_at, status,
                         error_message=None, raw_payload_path=None):
         calls.runs.append({"status": status, "error": error_message, "raw": raw_payload_path})
         return 99
 
-    monkeypatch.setattr(run_scrape.db, "connect", lambda: nullcontext(object()))
+    monkeypatch.setattr(run_scrape.db, "connect", lambda: nullcontext(fake_conn))
     monkeypatch.setattr(run_scrape.db, "get_resort_id", lambda conn, slug: 1)
     monkeypatch.setattr(run_scrape.db, "save_scrape_run", save_scrape_run)
     monkeypatch.setattr(run_scrape.db, "save_snow_report",
@@ -81,6 +81,20 @@ def test_http_error_keeps_error_page_and_headers(fake_db, monkeypatch):
         "raw": "test/403.html",
     }]
     assert fake_db.reports == []
+
+
+def test_failed_report_insert_still_logs_the_attempt(fake_db, monkeypatch):
+    def insert_fails(conn, report, resort_id, run_id):
+        raise ValueError("integer out of range")
+
+    monkeypatch.setattr(run_scrape.db, "save_snow_report", insert_fails)
+    status = run_scrape.scrape(make_adapter(lambda: "<html>", lambda h, scraped_at: "REPORT"))
+
+    # The "success" row was rolled back with the report; a "failed" row replaces it
+    assert status == "failed"
+    assert fake_db.runs == [{"status": "failed",
+                             "error": "could not save the report: integer out of range",
+                             "raw": "test/raw.html"}]
 
 
 def test_suspicious_report_is_logged_but_not_saved(fake_db, monkeypatch):

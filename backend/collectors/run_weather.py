@@ -24,24 +24,29 @@ def run(mode: str) -> list[str]:
                 data = weather.fetch(latitude, longitude,
                                      settings["past_hours"], settings["forecast_hours"])
                 rows = weather.parse(data, fetched_at=started_at)
+                if mode == "observations":
+                    keep = [o for o in rows if not o.is_forecast]
+                else:
+                    keep = [o for o in rows if o.is_forecast]
+
+                # This resort's rows and its run log are saved together or not at all.
+                # A failure here undoes only this resort, then the loop carries on.
+                with conn.transaction():
+                    db.save_scrape_run(conn, resort_id, settings["source"], started_at,
+                                       datetime.now(timezone.utc), "success")
+                    if mode == "observations":
+                        db.save_observations(conn, keep, resort_id, started_at)
+                    else:
+                        db.save_forecasts(conn, keep, resort_id, started_at)
             except Exception as e:
+                message = f"{type(e).__name__}: {e}"
                 db.save_scrape_run(conn, resort_id, settings["source"], started_at,
-                                   datetime.now(timezone.utc), "failed", str(e))
-                print(f"{slug}: FAILED - {e}")
+                                   datetime.now(timezone.utc), "failed", message)
+                print(f"{slug}: FAILED - {message}")
                 failed.append(slug)
                 continue
 
-            db.save_scrape_run(conn, resort_id, settings["source"], started_at,
-                               datetime.now(timezone.utc), "success")
-
-            if mode == "observations":
-                past = [o for o in rows if not o.is_forecast]
-                db.save_observations(conn, past, resort_id, started_at)
-                print(f"{slug}: saved {len(past)} observation rows")
-            else:
-                future = [o for o in rows if o.is_forecast]
-                db.save_forecasts(conn, future, resort_id, started_at)
-                print(f"{slug}: saved {len(future)} forecast rows")
+            print(f"{slug}: saved {len(keep)} {mode} rows")
 
     return failed
 

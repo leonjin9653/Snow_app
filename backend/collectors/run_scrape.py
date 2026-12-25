@@ -60,9 +60,22 @@ def scrape(adapter) -> str:
             print(f"{adapter.SLUG}: SUSPICIOUS - {message}")
             return "suspicious"
 
-        run_id = db.save_scrape_run(conn, resort_id, "snow_report", started_at,
-                                    datetime.now(timezone.utc), "success", None, raw_path)
-        db.save_snow_report(conn, report, resort_id, run_id)
+        try:
+            # The run row and its report are saved together or not at all, so there's
+            # never a "success" run without a report (or a report without its run)
+            with conn.transaction():
+                run_id = db.save_scrape_run(conn, resort_id, "snow_report", started_at,
+                                            datetime.now(timezone.utc), "success", None,
+                                            raw_path)
+                db.save_snow_report(conn, report, resort_id, run_id)
+        except Exception as e:
+            # Both rows were rolled back; still log the attempt
+            message = f"could not save the report: {_describe_error(e)}"
+            db.save_scrape_run(conn, resort_id, "snow_report", started_at,
+                               datetime.now(timezone.utc), "failed", message, raw_path)
+            print(f"{adapter.SLUG}: FAILED - {message}")
+            return "failed"
+
         print(f"{adapter.SLUG}: saved {report}")
         return "success"
 

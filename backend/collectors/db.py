@@ -9,7 +9,10 @@ load_dotenv()
 
 
 def connect() -> psycopg.Connection:
-    return psycopg.connect(os.environ["DATABASE_URL"])
+    # autocommit: every statement is saved as soon as it runs, unless the caller
+    # groups statements with `with conn.transaction():` (all saved, or none).
+    # That way one resort's failure can't undo another resort's saved rows.
+    return psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
 
 
 def get_resort_id(conn, slug: str) -> int:
