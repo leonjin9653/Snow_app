@@ -2,7 +2,7 @@ name: Fetch weather
 
 on:
   schedule:
-    - cron: "15 * * * *"    # every hour at :15  -> observations (last 3 hours)
+    - cron: "15 * * * *"    # every hour at :15  -> observations (last 24 hours, D15)
     - cron: "45 */6 * * *"  # every 6 hours at :45 -> 72-hour forecast snapshot (D6)
   workflow_dispatch:
     inputs:

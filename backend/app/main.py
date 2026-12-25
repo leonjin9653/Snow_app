@@ -22,12 +22,13 @@ app = FastAPI(title="Snow App API", lifespan=lifespan)
 # Comma-separated list; the default is Vite's dev server.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(","),
+    allow_origins=[origin.strip() for origin in
+                   os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(",")],
     allow_methods=["GET"],
 )
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])  # some uptime monitors send HEAD
 def health():
     return {"status": "ok"}
 

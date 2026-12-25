@@ -14,7 +14,7 @@ EVIDENCE_HEADERS = ("server", "cf-ray", "cf-mitigated")
 
 
 def scrape_all(adapters=ADAPTERS, delay=DELAY_BETWEEN_RESORTS_S) -> list[str]:
-    """Scrape every adapter. Returns the slugs that did not end in "success"."""
+    """Scrape every adapter. Returns the slugs that were failed or suspicious."""
     not_ok = []
     for i, adapter in enumerate(adapters):
         if i > 0:
@@ -25,17 +25,24 @@ def scrape_all(adapters=ADAPTERS, delay=DELAY_BETWEEN_RESORTS_S) -> list[str]:
             # e.g. the resort isn't in the database yet; keep going with the others
             print(f"{adapter.SLUG}: ERROR - {e}")
             status = "error"
-        if status != "success":
+        if status not in ("success", "skipped"):
             not_ok.append(adapter.SLUG)
     return not_ok
 
 
 def scrape(adapter) -> str:
-    """Scrape one resort and log the run. Returns "success", "failed" or "suspicious"."""
+    """Scrape one resort and log the run.
+
+    Returns "success", "failed", "suspicious", or "skipped" for a resort marked
+    inactive (it isn't fetched at all, like the weather jobs and the API skip it).
+    """
     started_at = datetime.now(timezone.utc)
 
     with db.connect() as conn:
-        resort_id = db.get_resort_id(conn, adapter.SLUG)
+        resort_id, active = db.get_resort(conn, adapter.SLUG)
+        if not active:
+            print(f"{adapter.SLUG}: skipped - marked inactive in the resorts table")
+            return "skipped"
         raw_path = None
 
         try:
@@ -83,9 +90,10 @@ def scrape(adapter) -> str:
 
 
 def _describe_error(e: Exception) -> str:
-    """For HTTP errors, add the response headers that show who blocked us and why."""
+    """The error type plus its message (some errors have an empty message).
+    For HTTP errors, add the response headers that show who blocked us and why."""
     if not isinstance(e, httpx.HTTPStatusError):
-        return str(e)
+        return f"{type(e).__name__}: {e}"
     response = e.response
     message = f"HTTP {response.status_code} from {e.request.url}"
     details = [f"{name}={response.headers[name]}"
@@ -107,7 +115,7 @@ def _save_raw(slug, fetched_at, content):
 if __name__ == "__main__":
     # No argument: scrape every resort. With slugs: only those, e.g. `horseshoe`.
     by_slug = {a.SLUG: a for a in ADAPTERS}
-    wanted = sys.argv[1:]
+    wanted = list(dict.fromkeys(sys.argv[1:]))  # drop repeats: never fetch a page twice
     unknown = [s for s in wanted if s not in by_slug]
     if unknown:
         sys.exit(f"Unknown slug(s) {unknown}. Use any of: {', '.join(by_slug)}")

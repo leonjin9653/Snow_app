@@ -107,3 +107,7 @@ def test_cors_allows_the_vite_dev_server(client, monkeypatch):
 
 def test_health_needs_no_database(client):
     assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_health_answers_head_for_uptime_monitors(client):
+    assert client.head("/health").status_code == 200

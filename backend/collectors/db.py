@@ -15,11 +15,12 @@ def connect() -> psycopg.Connection:
     return psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
 
 
-def get_resort_id(conn, slug: str) -> int:
-    row = conn.execute("SELECT id FROM resorts WHERE slug = %s", (slug,)).fetchone()
+def get_resort(conn, slug: str) -> tuple[int, bool]:
+    """(id, active) for a resort slug."""
+    row = conn.execute("SELECT id, active FROM resorts WHERE slug = %s", (slug,)).fetchone()
     if row is None:
         raise ValueError(f"No resort with slug {slug!r}. Did you run seed.sql?")
-    return row[0]
+    return row[0], row[1]
 
 
 def save_scrape_run(conn, resort_id, source, started_at, finished_at, status,

@@ -2,7 +2,8 @@ name: Scrape snow reports
 
 on:
   schedule:
-    # Times are UTC. 12:00, 17:00, 21:00 UTC = 7 AM, noon, 4 PM in Toronto (EST)
+    # Times are UTC (GitHub cron can't follow daylight saving). 12:00, 17:00, 21:00 UTC
+    # = 7 AM, noon, 4 PM in Toronto in winter (EST); 8 AM, 1 PM, 5 PM from Mar 8 (EDT)
     - cron: "0 12,17,21 * * *"
   workflow_dispatch: {}  # adds a "Run workflow" button in the Actions tab
 

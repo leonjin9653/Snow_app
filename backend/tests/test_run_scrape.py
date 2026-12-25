@@ -20,7 +20,7 @@ def fake_db(monkeypatch, fake_conn):
         return 99
 
     monkeypatch.setattr(run_scrape.db, "connect", lambda: nullcontext(fake_conn))
-    monkeypatch.setattr(run_scrape.db, "get_resort_id", lambda conn, slug: 1)
+    monkeypatch.setattr(run_scrape.db, "get_resort", lambda conn, slug: (1, True))
     monkeypatch.setattr(run_scrape.db, "save_scrape_run", save_scrape_run)
     monkeypatch.setattr(run_scrape.db, "save_snow_report",
                         lambda conn, report, resort_id, run_id: calls.reports.append(report))
@@ -50,7 +50,8 @@ def test_parse_failure_keeps_raw_page_and_writes_no_report(fake_db):
 
     run_scrape.scrape(make_adapter(lambda: "<html>", bad_parse))
 
-    assert fake_db.runs == [{"status": "failed", "error": "layout changed", "raw": "test/raw.html"}]
+    assert fake_db.runs == [{"status": "failed", "error": "ValueError: layout changed",
+                             "raw": "test/raw.html"}]
     assert fake_db.reports == []
 
 
@@ -60,7 +61,16 @@ def test_fetch_failure_has_no_raw_page(fake_db):
 
     run_scrape.scrape(make_adapter(bad_fetch, lambda html, scraped_at: "REPORT"))
 
-    assert fake_db.runs == [{"status": "failed", "error": "timeout", "raw": None}]
+    assert fake_db.runs == [{"status": "failed", "error": "ConnectionError: timeout", "raw": None}]
+
+
+def test_error_without_a_message_still_names_its_type(fake_db):
+    def bad_fetch():
+        raise ConnectionError()
+
+    run_scrape.scrape(make_adapter(bad_fetch, lambda html, scraped_at: "REPORT"))
+
+    assert fake_db.runs[0]["error"] == "ConnectionError: "
 
 
 def test_http_error_keeps_error_page_and_headers(fake_db, monkeypatch):
@@ -95,7 +105,8 @@ def test_failed_report_insert_still_logs_the_attempt(fake_db, monkeypatch):
     # The "success" row was rolled back with the report; a "failed" row replaces it
     assert status == "failed"
     assert fake_db.runs == [{"status": "failed",
-                             "error": "could not save the report: integer out of range",
+                             "error": "could not save the report: "
+                                      "ValueError: integer out of range",
                              "raw": "test/raw.html"}]
 
 
@@ -111,12 +122,12 @@ def test_suspicious_report_is_logged_but_not_saved(fake_db, monkeypatch):
 
 
 def test_scrape_all_continues_after_an_error(fake_db, monkeypatch):
-    def get_resort_id(conn, slug):
+    def get_resort(conn, slug):
         if slug == "missing":
             raise ValueError("No resort with slug 'missing'")
-        return 1
+        return 1, True
 
-    monkeypatch.setattr(run_scrape.db, "get_resort_id", get_resort_id)
+    monkeypatch.setattr(run_scrape.db, "get_resort", get_resort)
     missing = SimpleNamespace(SLUG="missing", fetch=lambda: "", parse=lambda h, scraped_at: "X")
     good = make_adapter(lambda: "<html>", lambda html, scraped_at: "REPORT")
 
@@ -166,6 +177,18 @@ class FrozenDatetime(datetime):
     @classmethod
     def now(cls, tz=None):
         return cls.FIXED
+
+
+def test_inactive_resort_is_skipped_without_fetching(fake_db, monkeypatch):
+    monkeypatch.setattr(run_scrape.db, "get_resort", lambda conn, slug: (1, False))
+
+    def fetch():
+        raise AssertionError("an inactive resort must not be fetched")
+
+    adapter = make_adapter(fetch, lambda html, scraped_at: "REPORT")
+    assert run_scrape.scrape(adapter) == "skipped"
+    assert run_scrape.scrape_all([adapter], delay=0) == []  # skipping isn't a failure
+    assert fake_db.runs == []
 
 
 def test_every_adapter_has_a_unique_slug():

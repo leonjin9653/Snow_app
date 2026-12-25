@@ -36,6 +36,10 @@ def fetch(latitude: float, longitude: float, past_hours: int, forecast_hours: in
 
 def parse(data: dict, fetched_at: datetime) -> list[WeatherObservation]:
     hourly = data["hourly"]
+    for var in HOURLY_VARS:
+        if len(hourly[var]) != len(hourly["time"]):
+            raise ValueError(f"Open-Meteo returned {len(hourly[var])} {var} values "
+                             f"for {len(hourly['time'])} hours")
     observations = []
     for i, unix_time in enumerate(hourly["time"]):
         valid_at = datetime.fromtimestamp(unix_time, tz=timezone.utc)
