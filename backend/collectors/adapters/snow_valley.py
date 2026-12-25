@@ -4,6 +4,7 @@ from datetime import datetime
 import httpx
 from bs4 import BeautifulSoup
 
+from collectors.identity import USER_AGENT
 from collectors.numbers import first_amount
 from collectors.snow_report import ResortStatus, SnowReport
 from collectors.timeutil import toronto_date_to_utc
@@ -11,7 +12,6 @@ from collectors.timeutil import toronto_date_to_utc
 SLUG = "snow-valley"
 # The print version of the conditions page: same data, much simpler HTML.
 REPORT_URL = "https://www.skisnowvalley.com/plan/weather-webcams/print/"
-USER_AGENT = "SouthernOntarioSnowMap/0.1 (student project; lrjin@uwaterloo.ca)"
 
 
 def fetch() -> str:

@@ -16,7 +16,7 @@ async def lifespan(app: FastAPI):
     pool.close()
 
 
-app = FastAPI(title="Snow App API", lifespan=lifespan)
+app = FastAPI(title="snowbelt API", lifespan=lifespan)
 
 # Browsers only let a page call an API on another origin if the API allows it (CORS).
 # Comma-separated list; the default is Vite's dev server.

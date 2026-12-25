@@ -4,13 +4,13 @@ from datetime import datetime
 import httpx
 from bs4 import BeautifulSoup
 
+from collectors.identity import USER_AGENT
 from collectors.numbers import first_amount
 from collectors.snow_report import ResortStatus, SnowReport
 from collectors.timeutil import toronto_date_to_utc
 
 SLUG = "horseshoe"
 REPORT_URL = "https://horseshoeresort.com/ski-report-trails/"
-USER_AGENT = "SouthernOntarioSnowMap/0.1 (student project; lrjin@uwaterloo.ca)"
 
 # Each run and lift row has one status cell per session (day 9:00-4:30, night 3:30-9:00).
 # The site's stylesheet defines icons for "open" and "closed"; "not-available" means

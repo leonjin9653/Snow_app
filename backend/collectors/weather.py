@@ -3,6 +3,8 @@ from datetime import datetime, timezone
 import httpx
 from pydantic import AwareDatetime, BaseModel
 
+from collectors.identity import WEATHER_USER_AGENT
+
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 HOURLY_VARS = ["temperature_2m", "precipitation", "snowfall", "wind_speed_10m"]
 
@@ -28,7 +30,7 @@ def fetch(latitude: float, longitude: float, past_hours: int, forecast_hours: in
         "past_hours": past_hours,
         "forecast_hours": forecast_hours,
     }
-    headers = {"User-Agent": "snow-app (student project; github.com/leonjin9653/snow_app)"}
+    headers = {"User-Agent": WEATHER_USER_AGENT}
     response = httpx.get(OPEN_METEO_URL, params=params, headers=headers, timeout=20)
     response.raise_for_status()
     return response.json()
