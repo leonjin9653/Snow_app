@@ -171,7 +171,7 @@ Check each resort's terms before processing its feeds. Never store or publish id
 **Decision:** The public MVP target moves from Nov 30, 2026 to January 11, 2027.
 **Why:** The Nov 30 target was missed. Three weeks over winter break leaves room for the remaining phases (validation, two more adapters, the full API, the frontend and deployment) before the new term starts.
 
-### D16. Name ✅ snowbeltski, at snowbeltski.com (Dec 24, 2026)
+### D16. Name ✅ snowbelt, at snowbeltski.com (Dec 24, 2026)
 
 "Snow App" was a placeholder.
 
@@ -180,7 +180,7 @@ Check each resort's terms before processing its feeds. Never store or publish id
 | **snowbeltski.com** | Short, has "snow" in it, names the region that gets the lake-effect snow; the .com looked unregistered on Dec 24 | snowbelt.com itself is taken |
 | Snow Seekers | Flows well | SnowSeekers.ca already publishes snow conditions for BC and Alberta |
 
-**Decision:** snowbeltski, with the domain snowbeltski.com.
+**Decision:** snowbelt, with the domain snowbeltski.com.
 **Why:** Short, catchy, has "snow" in it, and a matching .com looked available.
 **Timing:** rename the code and repo right before starting the frontend. Until then, keep using "Snow App". The Neon database name can stay `snow_app`, since users never see it and changing it would break `DATABASE_URL`.
 
