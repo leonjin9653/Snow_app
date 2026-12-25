@@ -11,5 +11,11 @@ pool = ConnectionPool(
     min_size=1,
     max_size=5,
     open=False,                      
-    kwargs={"row_factory": dict_row}, 
+    kwargs={"row_factory": dict_row},
 )
+
+
+def get_conn():
+    """FastAPI dependency: lends a route one pooled connection for the request."""
+    with pool.connection() as conn:
+        yield conn

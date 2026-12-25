@@ -1,0 +1,109 @@
+"""API tests: the routes run for real, but the database connection and queries are fakes."""
+
+from datetime import datetime, timezone
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import queries
+from app.database import get_conn
+from app.main import app
+
+SCRAPED = datetime(2026, 12, 25, 18, 0, tzinfo=timezone.utc)
+HOUR = datetime(2026, 12, 25, 17, 0, tzinfo=timezone.utc)
+
+RESORT = {"id": 2, "slug": "horseshoe", "name": "Horseshoe Resort",
+          "latitude": 44.55, "longitude": -79.67, "website_url": "https://example.com/"}
+REPORT = {"scraped_at": SCRAPED, "reported_at": None, "status": "open",
+          "base_depth_cm": 40, "new_snow_24h_cm": 5, "new_snow_7d_cm": None,
+          "runs_open": 10, "runs_total": 25, "lifts_open": 3, "lifts_total": 6}
+NO_REPORT = {key: None for key in REPORT}
+WEATHER = {"weather_valid_at": HOUR, "temperature_c": -4.5, "precipitation_mm": 0.0,
+           "snowfall_cm": 0.2, "wind_kmh": 18.0}
+NO_WEATHER = {key: None for key in WEATHER}
+DETAIL_EXTRA = {"report_url": None, "pricing_url": None, "hours_text": None, "notes": None}
+FORECAST = [{"valid_at": HOUR, "temperature_c": -5.0, "precipitation_mm": 0.0,
+             "snowfall_cm": 1.0, "wind_kmh": 20.0}]
+
+
+@pytest.fixture
+def client():
+    # Without `with TestClient(...)`, the lifespan (which opens the real pool) never runs
+    app.dependency_overrides[get_conn] = lambda: "fake-conn"
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+def test_list_nests_report_and_weather(client, monkeypatch):
+    monkeypatch.setattr(queries, "list_resorts", lambda conn: [RESORT | REPORT | WEATHER])
+
+    body = client.get("/resorts").json()
+
+    assert len(body) == 1
+    resort = body[0]
+    assert resort["slug"] == "horseshoe"
+    assert "id" not in resort  # internal, not part of the API
+    assert resort["latest_report"]["status"] == "open"
+    assert resort["latest_report"]["runs_open"] == 10
+    assert resort["latest_report"]["new_snow_7d_cm"] is None
+    assert resort["weather"]["valid_at"] == "2026-12-25T17:00:00Z"
+    assert resort["weather"]["snowfall_cm"] == 0.2
+
+
+def test_list_resort_without_data_has_nulls(client, monkeypatch):
+    monkeypatch.setattr(queries, "list_resorts",
+                        lambda conn: [RESORT | NO_REPORT | NO_WEATHER])
+
+    resort = client.get("/resorts").json()[0]
+
+    assert resort["latest_report"] is None
+    assert resort["weather"] is None
+
+
+def test_detail_includes_forecast(client, monkeypatch):
+    asked = {}
+
+    def get_resort(conn, slug):
+        asked["slug"] = slug
+        return RESORT | DETAIL_EXTRA | REPORT | WEATHER
+
+    def get_forecast(conn, resort_id):
+        asked["resort_id"] = resort_id
+        return FORECAST
+
+    monkeypatch.setattr(queries, "get_resort", get_resort)
+    monkeypatch.setattr(queries, "get_forecast", get_forecast)
+
+    response = client.get("/resorts/horseshoe")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert asked == {"slug": "horseshoe", "resort_id": 2}
+    assert body["latest_report"]["base_depth_cm"] == 40
+    assert body["pricing_url"] is None
+    assert body["forecast"] == [{"valid_at": "2026-12-25T17:00:00Z", "temperature_c": -5.0,
+                                 "precipitation_mm": 0.0, "snowfall_cm": 1.0,
+                                 "wind_kmh": 20.0}]
+
+
+def test_unknown_slug_is_404(client, monkeypatch):
+    monkeypatch.setattr(queries, "get_resort", lambda conn, slug: None)
+
+    response = client.get("/resorts/nope")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "No active resort with slug 'nope'"}
+
+
+def test_cors_allows_the_vite_dev_server(client, monkeypatch):
+    monkeypatch.setattr(queries, "list_resorts", lambda conn: [])
+
+    allowed = client.get("/resorts", headers={"Origin": "http://localhost:5173"})
+    other = client.get("/resorts", headers={"Origin": "https://evil.example"})
+
+    assert allowed.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert "access-control-allow-origin" not in other.headers
+
+
+def test_health_needs_no_database(client):
+    assert client.get("/health").json() == {"status": "ok"}

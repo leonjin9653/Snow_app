@@ -1,9 +1,12 @@
+import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
-from app.database import pool
-from app.models import Resort
+from app import queries
+from app.database import get_conn, pool
+from app.models import Resort, ResortDetail
 
 
 @asynccontextmanager
@@ -15,6 +18,14 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Snow App API", lifespan=lifespan)
 
+# Browsers only let a page call an API on another origin if the API allows it (CORS).
+# Comma-separated list; the default is Vite's dev server.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(","),
+    allow_methods=["GET"],
+)
+
 
 @app.get("/health")
 def health():
@@ -22,14 +33,17 @@ def health():
 
 
 @app.get("/resorts", response_model=list[Resort])
-def list_resorts():
-    with pool.connection() as conn:
-        rows = conn.execute(
-            """
-            SELECT slug, name, latitude, longitude, website_url
-            FROM resorts
-            WHERE active
-            ORDER BY name
-            """
-        ).fetchall()
-    return rows
+def list_resorts(conn=Depends(get_conn)):
+    """Every active resort with its latest snow report and weather, sorted by name."""
+    return [Resort.from_row(row) for row in queries.list_resorts(conn)]
+
+
+@app.get("/resorts/{slug}", response_model=ResortDetail)
+def get_resort(slug: str, conn=Depends(get_conn)):
+    """One resort's latest report and weather, plus links, hours and the 72 h forecast."""
+    row = queries.get_resort(conn, slug)
+    if row is None:
+        raise HTTPException(status_code=404,
+                            detail=f"No active resort with slug '{slug}'")
+    forecast = queries.get_forecast(conn, row["id"])
+    return ResortDetail.from_row(row, forecast)
